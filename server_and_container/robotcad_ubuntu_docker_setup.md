@@ -591,5 +591,5 @@ bash run.bash -fco
 - [FreeCAD official website](https://www.freecad.org/)
 - [ROS official website](https://www.ros.org/)
 - [Docker Engine installation on Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
-- [Ubuntu 24.04 setup in this repository](ubuntu_setup.md)
+- [Ubuntu 24.04 setup in this repository](../ubuntu_setup/ubuntu_setup.md)
 - [NAS Docker setup in this repository](nas_setup.md)
