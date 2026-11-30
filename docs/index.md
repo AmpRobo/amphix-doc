@@ -50,4 +50,9 @@ features:
     title: 贡献与写作规范
     details: 仓库 README 与教程文档的书写约定、目录锚点规则、表格与代码块格式，以及提交前的自查清单。
     link: /how_to_write_readme
+
+  - icon: 🚀
+    title: 如何搭建本网站
+    details: 从零复刻一个 VitePress 文档站的完整步骤：环境准备、项目骨架、配置、主题、GitHub Actions 部署与 Pages 上线，以及日常修改流程。
+    link: /how_to_build_website
 ---

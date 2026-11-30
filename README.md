@@ -83,12 +83,15 @@ npm run preview
 | 文件 | 内容 |
 |------|------|
 | [`how_to_write_readme.md`](docs/how_to_write_readme.md) | 仓库教程文档的书写约定：标题与目录锚点、表格、代码块、链接、排版风格，以及提交前自查清单。 |
+| [`how_to_build_website.md`](docs/how_to_build_website.md) | **如何从零制作并上线本教程网站：** 环境准备、VitePress 项目骨架、站点配置、主题与首页、GitHub Actions 自动部署、GitHub Pages 开启，以及上线后的日常修改流程与常见问题排查。 |
 
 ---
 
 ## 贡献
 
 欢迎补充和修正教程。请遵循 [`docs/how_to_write_readme.md`](docs/how_to_write_readme.md) 的文档规范，并遵循 [`docs/dev_tools/git.md`](docs/dev_tools/git.md) 中的提交约定（`feat:` / `fix:` / `chore:` / `update:`）。
+
+想自己改这个网站？见 [`docs/how_to_build_website.md`](docs/how_to_build_website.md) —— 里面有从零搭建、部署上线到日常修改的完整步骤。
 
 由于 `main` 为受保护分支，请从特性分支发起 Pull Request：
 

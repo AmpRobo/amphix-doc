@@ -32,6 +32,7 @@ export default defineConfig({
         text: 'More',
         items: [
           { text: 'Contributing Guide', link: '/how_to_write_readme' },
+          { text: 'How to Build This Website', link: '/how_to_build_website' },
           { text: 'Source on GitHub', link: 'https://github.com/AmpRobo/beginner_developer_tutorial' },
         ],
       },
@@ -86,6 +87,7 @@ export default defineConfig({
         collapsed: false,
         items: [
           { text: 'How to Write README', link: '/how_to_write_readme' },
+          { text: 'How to Build This Website', link: '/how_to_build_website' },
         ],
       },
     ],
