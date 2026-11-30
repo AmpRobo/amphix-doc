@@ -315,7 +315,7 @@ int icm42688_register(FAR const char *devpath,
 
 **位置**: `nuttx/drivers/sensors/Kconfig`
 
-```kconfig
+```ini
 config SENSORS_ICM42688
 	bool "Invensense ICM42688 6-Axis IMU"
 	default n
@@ -753,7 +753,7 @@ int main(int argc, FAR char *argv[])
 
 **应用 Kconfig**: `apps/examples/icm42688_test/Kconfig`
 
-```kconfig
+```ini
 config EXAMPLES_ICM42688_TEST
 	tristate "ICM42688 Test Application"
 	default n
@@ -781,7 +781,7 @@ include $(APPDIR)/Application.mk
 
 **位置**: `apps/examples/Kconfig`
 
-```kconfig
+```ini
 # 添加一行
 source "$(APPDIR)/examples/icm42688_test/Kconfig"
 ```

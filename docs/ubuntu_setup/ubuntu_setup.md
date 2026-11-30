@@ -93,7 +93,7 @@ sudo apt update && sudo apt upgrade -y
 
 ### Ubuntu Environment Setup
 For basic configuration and software installation you can run the script: 
-[`setup-dev-env.sh`](setup-dev-env.sh).
+[`setup-dev-env.sh`](https://github.com/AmpRobo/beginner_developer_tutorial/blob/main/docs/ubuntu_setup/setup-dev-env.sh).
 
 ---
 

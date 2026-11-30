@@ -1,0 +1,15 @@
+{
+  "name": "beginner-developer-tutorial",
+  "version": "1.0.0",
+  "description": "Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}
