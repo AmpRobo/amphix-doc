@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: "Beginner Developer Tutorial"
+  name: "amphix-doc"
   text: "从零开始的开发环境搭建指南"
-  tagline: Ubuntu 系统配置、嵌入式 RTOS 移植、服务器与容器化、日常开发工具链，一站式 step-by-step 教程"
+  tagline: Ubuntu 系统配置、嵌入式 RTOS 移植、服务器与容器化、日常开发工具链，一站式 step-by-step 教程
   image:
     src: /logo.svg
-    alt: Beginner Developer Tutorial
+    alt: amphix-doc
 
   actions:
     - theme: brand
@@ -18,7 +18,7 @@ hero:
       link: /embedded_hardware/nuttx_driver_porting_guide
     - theme: alt
       text: View on GitHub
-      link: https://github.com/AmpRobo/beginner_developer_tutorial
+      link: https://github.com/AmpRobo/amphix-doc
 
 features:
   - icon: 🐧
