@@ -1,8 +1,8 @@
-# Beginner Developer Tutorial
+# amphix-doc
 
 Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling.
 
-📖 **在线阅读：** https://amp-robo.github.io/beginner_developer_tutorial/
+📖 **在线阅读：** https://amprobo.github.io/amphix-doc/
 
 ---
 

@@ -223,7 +223,8 @@ export default defineConfig({
   base: '/你的仓库名/',
 
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
+    // head 里的路径不会自动加 base，必须手动带上仓库名
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/你的仓库名/logo.svg' }],
   ],
 
   markdown: {
@@ -382,7 +383,7 @@ features:
 
 创建一个简单的 SVG：
 
-```svg
+```xml
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <rect x="2" y="2" width="60" height="60" rx="14" fill="#3b82f6" />
   <text x="32" y="42" font-size="32" text-anchor="middle" fill="#fff">D</text>
@@ -563,6 +564,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # lastUpdated 需要完整 git 历史才能显示每页真实的更新时间
+          fetch-depth: 0
 
       - name: Install Node.js
         uses: actions/setup-node@v4

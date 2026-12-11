@@ -2,17 +2,18 @@ import { defineConfig } from 'vitepress'
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
-  title: 'Beginner Developer Tutorial',
+  title: 'amphix-doc',
   description: 'Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling',
   lang: 'zh-CN',
   srcDir: 'docs',
   // GitHub Pages project site is served from https://<org>.github.io/<repo>/
-  base: '/beginner_developer_tutorial/',
+  base: '/amphix-doc/',
 
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
+    // head 里的路径不会自动加 base，需要手动写上仓库名前缀
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/amphix-doc/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#3b82f6' }],
-    ['meta', { property: 'og:title', content: 'Beginner Developer Tutorial' }],
+    ['meta', { property: 'og:title', content: 'amphix-doc' }],
     ['meta', { property: 'og:description', content: 'Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling.' }],
   ],
 
@@ -33,7 +34,7 @@ export default defineConfig({
         items: [
           { text: 'Contributing Guide', link: '/how_to_write_readme' },
           { text: 'How to Build This Website', link: '/how_to_build_website' },
-          { text: 'Source on GitHub', link: 'https://github.com/AmpRobo/beginner_developer_tutorial' },
+          { text: 'Source on GitHub', link: 'https://github.com/AmpRobo/amphix-doc' },
         ],
       },
     ],
@@ -93,7 +94,7 @@ export default defineConfig({
     ],
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/AmpRobo/beginner_developer_tutorial' },
+      { icon: 'github', link: 'https://github.com/AmpRobo/amphix-doc' },
     ],
 
     // Local search — no external service required, works offline
