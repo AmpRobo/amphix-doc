@@ -2,7 +2,7 @@ import { defineConfig } from 'vitepress'
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
-  title: 'amphix-doc',
+  title: 'Amphix-Doc',
   description: 'Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling',
   lang: 'zh-CN',
   srcDir: 'docs',
@@ -13,7 +13,7 @@ export default defineConfig({
     // head 里的路径不会自动加 base，需要手动写上仓库名前缀
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/amphix-doc/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#3b82f6' }],
-    ['meta', { property: 'og:title', content: 'amphix-doc' }],
+    ['meta', { property: 'og:title', content: 'Amphix-Doc' }],
     ['meta', { property: 'og:description', content: 'Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling.' }],
   ],
 

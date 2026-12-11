@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: "amphix-doc"
+  name: "Amphix-Doc"
   text: "从零开始的开发环境搭建指南"
   tagline: Ubuntu 系统配置、嵌入式 RTOS 移植、服务器与容器化、日常开发工具链，一站式 step-by-step 教程
   image:
     src: /logo.svg
-    alt: amphix-doc
+    alt: Amphix-Doc
 
   actions:
     - theme: brand
