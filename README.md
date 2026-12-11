@@ -1,4 +1,4 @@
-# amphix-doc
+# Amphix-Doc
 
 Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling.
 
