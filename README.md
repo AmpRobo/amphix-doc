@@ -70,7 +70,7 @@ npm run preview
 
 | 文件 | 内容 |
 |------|------|
-| [`git.md`](docs/dev_tools/git.md) | 安装 **git**、配置全局用户名与邮箱、**GitHub SSH**（ed25519）、**约定式提交前缀**（`feat:`、`fix:` 等）、分支与 PR 流程（SSH 克隆、特性分支、推送、合并请求）及常用命令。 |
+| [`git.md`](docs/dev_tools/git.md) | 安装 **git**、配置全局用户名与邮箱、**GitHub SSH**（ed25519）、**约定式提交前缀**（`feat:`、`bug:` 等）、分支与 PR 流程（SSH 克隆、特性分支、推送、合并请求）及常用命令。 |
 | [`clang_format_usage.md`](docs/dev_tools/clang_format_usage.md) | 安装 **clang-format**、原地格式化、内置风格（LLVM、Google 等）、生成 **`.clang-format`**，以及用 **find** + **xargs** 批量格式化。 |
 | [`vscode.md`](docs/dev_tools/vscode.md) | VS Code 插件：**LaTeX Workshop**、**Markdown All in One**（目录命令）、**Draw.io Integration**、**Markdown Table Prettifier**。 |
 | [`ubuntu_program_tools.md`](docs/dev_tools/ubuntu_program_tools.md) | **Remmina** 远程桌面、**Byobu**、**SerialPortAssistant** 与串口权限、Linux 翻墙方法链接、通过 sysfs 查看 **CPU 温度**。 |
@@ -89,7 +89,7 @@ npm run preview
 
 ## 贡献
 
-欢迎补充和修正教程。请遵循 [`docs/how_to_write_readme.md`](docs/how_to_write_readme.md) 的文档规范，并遵循 [`docs/dev_tools/git.md`](docs/dev_tools/git.md) 中的提交约定（`feat:` / `fix:` / `chore:` / `update:`）。
+欢迎补充和修正教程。请遵循 [`docs/how_to_write_readme.md`](docs/how_to_write_readme.md) 的文档规范，并遵循 [`docs/dev_tools/git.md`](docs/dev_tools/git.md) 中的提交约定（`feat:` / `bug:` / `update:` / `chore:` / `ci:`）。
 
 想自己改这个网站？见 [`docs/how_to_build_website.md`](docs/how_to_build_website.md) —— 里面有从零搭建、部署上线到日常修改的完整步骤。
 

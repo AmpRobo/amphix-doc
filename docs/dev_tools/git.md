@@ -29,10 +29,70 @@ ssh-keygen -t ed25519 -C "your_email@example.com"
 Copy the content in .pub file. Then go to Github ```Settings``` -> ```SSH and PGP keys```, and click ```New SSH key``` to generate an Authentication key for your device.
 
 # Rules for Git commit
-1. Add new feature:```feat: xxxxxxxxxxxxxxx```
-2. Fix bug: ```bug: xxxxxxxxxxxxxxx```
-3. Refactor code:```chore: xxxxxxxxxxxxxxx```
-4. Update .md content:```update: xxxxxxxxxxxxxxx```
+
+## Message format
+```
+<type>: <subject>
+
+<body>        # optional
+```
+- The first line (`<type>: <subject>`) is required; the body is optional.
+- Leave one blank line between the subject and the body.
+
+## Types
+| Type | When to use | Example |
+| --- | --- | --- |
+| `feat` | Add a new tutorial, page, script or feature | `feat: add nas setup guide` |
+| `bug` | Fix a mistake: wrong command, broken link, typo, build error | `bug: fix broken link in ros2 tutorial` |
+| `update` | Add to or revise the content of an existing `.md` file | `update: add daily sync steps to git guide` |
+| `chore` | Refactor, rename or move files, clean up, change configuration, theme or dependencies | `chore: move tutorials into category folders` |
+| `ci` | Change the GitHub Actions workflow or the deployment | `ci: upgrade Pages workflow to Node 22` |
+
+- Use only the types above. Markdown changes use `update:`, not `docs:`; bug fixes use `bug:`, not `fix:`.
+- If a change fits more than one type, split it into several commits, or pick the type of the main change.
+
+## Subject
+- Write in English, in the imperative mood: `add`, `fix`, `remove`, not `added` / `adds`.
+- Put exactly one space after the colon: `feat: add ...`, not `feat:add ...`.
+- Start with a lowercase letter and do not end with a period.
+- Keep the whole first line within 72 characters.
+- Say what changed, not "update file" or "modify": name the page or topic.
+
+## Body
+- Add a body when the subject alone does not explain the change, e.g. a large change or a non-obvious reason.
+- Explain **what** changed and **why**; list several changes as `-` bullets.
+- Wrap lines at 72 characters.
+- Put trailers such as `Co-authored-by: Name <email>` at the end, after a blank line.
+
+## One change per commit
+- Each commit holds one logical change; do not mix unrelated edits (e.g. a new tutorial and a config change).
+- Check the build (`npm run build`) before committing changes to the site configuration.
+- Do not commit secrets, local editor settings or build output (`node_modules/`, `docs/.vitepress/dist/`, `docs/.vitepress/cache/`).
+
+## Examples
+Good:
+```
+feat: add clash verge installation guide
+bug: fix wrong apt package name in ros2 setup
+update: add troubleshooting section to remote desktop guide
+chore: rename site to amphix-doc
+```
+Bad:
+```
+feat:add yolo_environment.md        # no space after colon
+update stuff                        # no colon, subject says nothing
+Fix: Fixed the link.                # capitalized type, past tense, trailing period
+fix: link mistype                   # use bug: instead of fix:
+```
+
+A commit with a body:
+```
+feat: build documentation site with VitePress
+
+- move tutorial content into docs/ as the VitePress source directory
+- add VitePress config with sidebar, nav and local search
+- add GitHub Actions workflow to build and deploy to gh-pages
+```
 
 # Submission process
 1. Clone repository from github using ssh:
