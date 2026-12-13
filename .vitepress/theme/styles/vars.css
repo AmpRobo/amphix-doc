@@ -112,3 +112,11 @@
     max-width: 768px;
   }
 }
+
+/*
+  The nav bar has a custom one-click English / 中文 toggle (LanguageToggle.vue),
+  so hide VitePress's built-in language dropdown next to it.
+*/
+.VPNavBarTranslations {
+  display: none !important;
+}
