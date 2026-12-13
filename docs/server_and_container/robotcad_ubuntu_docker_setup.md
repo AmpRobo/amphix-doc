@@ -11,7 +11,7 @@
 8. [Optional: Use a FreeCAD AppImage](#optional-use-a-freecad-appimage)
 9. [Common Maintenance Commands](#common-maintenance-commands)
 10. [Optional: Docker Registry Mirrors](#optional-docker-registry-mirrors)
-11. [Optional: NVIDIA / OpenGL Issues](#optional-nvidia--opengl-issues)
+11. [Optional: NVIDIA / OpenGL Issues](#optional-nvidia-opengl-issues)
 12. [Verify the Installation](#verify-the-installation)
 13. [Common Docker Commands](#common-docker-commands)
 14. [Troubleshooting](#troubleshooting)

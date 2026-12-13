@@ -1,7 +1,7 @@
 # Ubuntu 24.04 Development Environment Setup
 ## Contents
-1. [Ubuntu 24.04 Installation](#ubuntu-2404-installation)
-2. [Basic Ubuntu 24.04 setup](#basic-ubuntu-2404-setup)
+1. [Ubuntu 24.04 Installation](#ubuntu-24-04-installation)
+2. [Basic Ubuntu 24.04 update](#basic-ubuntu-24-04-update)
 3. [GitHub usage](#github-usage)
 4. [Pico development environment](#pico-development-environment)
 5. [STM32 development environment](#stm32-development-environment)
