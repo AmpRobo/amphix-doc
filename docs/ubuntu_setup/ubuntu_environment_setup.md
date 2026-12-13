@@ -68,11 +68,11 @@ Enable SSH shell color output, add these lines to `~/.bashrc`:
 ```sh
 alias ls='ls --color=auto'  # Linux
 alias ls='ls -G'            # macOS
-export CLICOLOR=1           # macOS 启用颜色
-export LSCOLORS="ExGxFxdaCxDaDahbadacec"  # macOS 颜色方案
+export CLICOLOR=1           # macOS: enable colors
+export LSCOLORS="ExGxFxdaCxDaDahbadacec"  # macOS color scheme
 alias grep='grep --color=auto'
 export TERM=xterm-256color
-export PS1='\[\e[1;32m\]\u@\h:\w\$\[\e[0m\] '  # 绿色提示符
+export PS1='\[\e[1;32m\]\u@\h:\w\$\[\e[0m\] '  # Green prompt
 ```
 
 
@@ -154,9 +154,9 @@ sudo apt install bolt thunderbolt-tools
 ```
 NVIDIA GPU:
 ```sh
-sudo ubuntu-drivers autoinstall  # 自动安装推荐驱动
+sudo ubuntu-drivers autoinstall  # Install the recommended driver automatically
 sudo reboot
-sudo usermod -aG video,plugdev $USER  # 确保用户属于 video 和 plugdev 组
+sudo usermod -aG video,plugdev $USER  # Make sure the user is in the video and plugdev groups
 nvidia-smi  # Check nvidia driver
 ```
 AMD GPU:
@@ -164,8 +164,7 @@ AMD GPU:
 sudo apt install mesa-utils mesa-vulkan-drivers
 ```
 
-授权设备：
-使用 boltctl 命令列出设备：
+Authorize the device. List devices with `boltctl`:
 ```sh
 sudo boltctl list
 ```
@@ -174,16 +173,18 @@ Authorize device:
 sudo boltctl authorize <device UUID>
 ```
 
-Check GPU:
-Check PCI device:
-lspci | grep -i vga  # 应显示eGPU的显卡信息
-Check driver installation:
-lsmod | grep -i nvidia  # 或 amdgpu
-
-Choose display output
-使用PRIME Offload(NVIDIA):
+Check the GPU. Check the PCI device:
 ```sh
-sudo prime-select on-demand  # 混合模式
+lspci | grep -i vga  # Should list the eGPU's graphics card
+```
+Check the driver installation:
+```sh
+lsmod | grep -i nvidia  # or amdgpu
+```
+
+Choose the display output. Use PRIME Offload (NVIDIA):
+```sh
+sudo prime-select on-demand  # Hybrid mode
 ```
 
 Troubleshoot

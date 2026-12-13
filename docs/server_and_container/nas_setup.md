@@ -364,29 +364,29 @@ How to recover files
 cp /mnt/backup/rsnapshot/daily.1/data/report.docx /mnt/data/
 ```
 
-对于你的 1TB SSD 推荐配置
-
-假设 SSD2 也是 1TB：
-
+Recommended retention for a 1 TB SSD (assuming SSD2 is also 1 TB):
+```sh
 retain daily 7
 retain weekly 4
 retain monthly 2
+```
 
-一个更稳妥的配置
-
-在 /etc/rsnapshot.conf 中增加：
-
+A safer configuration. Add this to `/etc/rsnapshot.conf`:
+```sh
 link_dest 1
+```
 
-并确保备份项为：
-
+And make sure the backup entry is:
+```sh
 backup /mnt/data/ data/
+```
 
-然后在同步前先确认备份盘已挂载：
-
+Then check that the backup disk is mounted before syncing:
+```sh
 mountpoint -q /mnt/backup || exit 1
+```
 
-避免 SSD2 掉线时把数据写到系统盘目录里。
+This keeps data from being written into a directory on the system disk if SSD2 goes offline.
 
 ---
 ## USB Wi‑Fi Setup

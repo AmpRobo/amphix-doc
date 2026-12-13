@@ -10,7 +10,7 @@
 ```sudo apt-get install git```
 
 # Setting your user name and email address
-第一次使用 Git 时，需要设置用户名和邮箱，以便提交记录中显示
+The first time you use Git, set your user name and email so they show up in your commits.
 ```sh
 # Set global user name
 git config --global user.name "YOUR_GITHUB_ID"
@@ -112,28 +112,28 @@ feat: build documentation site with VitePress
 
 # Common used command
 ```sh
-# 克隆仓库
-git clone https://github.com/用户名/仓库名.git
-# 添加修改暂存区
-git add 文件名       # 添加单个文件
-git add .           # 添加当前目录下所有修改
-# 提交修改
-git commit -m "提交说明"
-#推送到github
-git push origin 分支名
-#拉取更新
-git pull origin 分支名
-#分支管理
-# 查看本地分支
+# Clone a repository
+git clone https://github.com/username/repo.git
+# Stage changes
+git add filename    # Stage a single file
+git add .           # Stage all changes in the current directory
+# Commit
+git commit -m "commit message"
+# Push to GitHub
+git push origin branch-name
+# Pull updates
+git pull origin branch-name
+# Branch management
+# List local branches
 git branch
-# 创建新分支
-git checkout -b 新分支名
-# 切换分支
-git checkout 分支名
-# 合并分支
-git merge 分支名
-# 删除本地分支
-git branch -d 分支名
-# 删除远程分支
-git push origin --delete 分支名
+# Create a new branch
+git checkout -b new-branch-name
+# Switch branches
+git checkout branch-name
+# Merge a branch
+git merge branch-name
+# Delete a local branch
+git branch -d branch-name
+# Delete a remote branch
+git push origin --delete branch-name
 ```

@@ -1,137 +1,137 @@
-# 如何制作并上线本教程网站
+# How to Build and Publish This Tutorial Site
 
-本文件是一份**从零开始、可复现**的指南：读完你可以自己从空目录搭出一个和本仓库一样的静态文档网站，并发布到 GitHub Pages。
+This is a **from-scratch, reproducible** guide: after reading it you can build a static documentation site just like this repository's, starting from an empty directory, and publish it to GitHub Pages.
 
-任何人按顺序执行都能成功，中途每一步都有「预期结果」和「出错了怎么办」。
-
----
-
-## 目录
-
-1. [整体原理](#整体原理)
-2. [环境准备](#环境准备)
-3. [搭建项目骨架](#搭建项目骨架)
-4. [编写站点配置](#编写站点配置)
-5. [编写主题与首页](#编写主题与首页)
-6. [放置文档内容](#放置文档内容)
-7. [本地预览与验证](#本地预览与验证)
-8. [配置 GitHub Actions 自动部署](#配置-github-actions-自动部署)
-9. [开启 GitHub Pages](#开启-github-pages)
-10. [上线后的日常修改流程](#上线后的日常修改流程)
-11. [常见问题排查](#常见问题排查)
-12. [速查表](#速查表)
+Anyone following the steps in order should succeed. Every step lists the **expected result** and **what to do if something goes wrong**.
 
 ---
 
-## 整体原理
+## Contents
 
-整个流程只有三层，理解了就很简单：
+1. [How It Works](#how-it-works)
+2. [Prerequisites](#prerequisites)
+3. [Set Up the Project Skeleton](#set-up-the-project-skeleton)
+4. [Write the Site Config](#write-the-site-config)
+5. [Write the Theme and Home Page](#write-the-theme-and-home-page)
+6. [Add the Content](#add-the-content)
+7. [Local Preview and Checks](#local-preview-and-checks)
+8. [Set Up GitHub Actions Deployment](#set-up-github-actions-deployment)
+9. [Enable GitHub Pages](#enable-github-pages)
+10. [Day-to-Day Editing After Launch](#day-to-day-editing-after-launch)
+11. [Troubleshooting](#troubleshooting)
+12. [Cheat Sheet](#cheat-sheet)
+
+---
+
+## How It Works
+
+The whole pipeline has only three layers. Once you see them, it's simple:
 
 ```
-docs/                     ← 第 1 层：你的 Markdown 教程内容（唯一需要日常维护的东西）
-   ↓  被 VitePress 读取
-.vitepress/config.ts      ← 第 2 层：站点配置（导航、侧边栏、搜索、配色）
+docs/                     ← Layer 1: your Markdown tutorials (the only thing you maintain day to day)
+   ↓  read by VitePress
+.vitepress/config.ts      ← Layer 2: site config (nav, sidebar, search, colors)
    ↓  npm run build
-.vitepress/dist/          ← 第 3 层：编译出的静态网页（纯 HTML/CSS/JS，git 忽略）
-   ↓  GitHub Actions 自动推送
-GitHub Pages              ← 线上网站
+.vitepress/dist/          ← Layer 3: generated static pages (plain HTML/CSS/JS, git-ignored)
+   ↓  pushed by GitHub Actions
+GitHub Pages              ← the live site
 ```
 
-关键点：
+Key points:
 
-- **你只需要改 `docs/` 里的 Markdown 文件**，网站内容就变了。
-- `.vitepress/dist/` 是构建产物，**不要手动改，也不要提交**（已在 `.gitignore` 中）。
-- 每次推到 `main` 分支，GitHub Actions 会自动重新构建并发布，无需本地手工部署。
+- **You only edit the Markdown files in `docs/`** to change the site's content.
+- `.vitepress/dist/` is build output: **don't edit it by hand and don't commit it** (it's already in `.gitignore`).
+- Every push to `main` makes GitHub Actions rebuild and republish automatically; no manual deployment needed.
 
-技术选型与本仓库一致：
+The stack matches this repository:
 
-| 项目 | 选择 | 说明 |
-|------|------|------|
-| 静态站点生成器 | [VitePress](https://vitepress.dev/) | Vue 官方出品，专为文档站设计，Markdown 写文档，搜索/暗色模式/响应式全自带 |
-| 部署 | GitHub Actions + GitHub Pages | 免费、自动、免服务器 |
-| 搜索 | VitePress 内置本地搜索 | 不需要 Algolia 账号，数据全在本地 |
+| Item | Choice | Notes |
+|------|--------|-------|
+| Static site generator | [VitePress](https://vitepress.dev/) | Built by the Vue team for documentation sites: write in Markdown, with search, dark mode and responsive layout built in |
+| Deployment | GitHub Actions + GitHub Pages | Free, automatic, no server needed |
+| Search | VitePress built-in local search | No Algolia account needed; all data stays local |
 
 ---
 
-## 环境准备
+## Prerequisites
 
-### 需要什么
+### What you need
 
-| 工具 | 版本要求 | 检查命令 |
-|------|----------|----------|
-| Node.js | `^18.0.0` 或 `>=20.0.0` | `node -v` |
-| npm | 随 Node 附带（9+） | `npm -v` |
-| Git | 任意较新版本 | `git --version` |
-| GitHub 账号 | — | — |
+| Tool | Version | Check command |
+|------|---------|---------------|
+| Node.js | `^18.0.0` or `>=20.0.0` | `node -v` |
+| npm | Ships with Node (9+) | `npm -v` |
+| Git | Any recent version | `git --version` |
+| GitHub account | — | — |
 
-> **为什么是 Node 18+？** VitePress 依赖 Vite，Vite 5 要求 Node 18 以上。Node 16 及更早版本会在安装阶段直接报错。
+> **Why Node 18+?** VitePress depends on Vite, and Vite 5 requires Node 18 or later. Node 16 and earlier fail at install time.
 
-### 安装 Node.js（如果没有）
+### Install Node.js (if you don't have it)
 
-推荐用 **nvm** 管理版本，方便切换：
+Using **nvm** to manage versions is recommended, so you can switch easily:
 
 ```sh
-# 1. 下载安装 nvm
+# 1. Download and install nvm
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
 
-# 2. 让 nvm 在新终端里生效
+# 2. Make nvm available in new terminals
 source ~/.bashrc
 
-# 3. 安装 Node.js 20 LTS
+# 3. Install Node.js 20 LTS
 nvm install 20
 nvm use 20
 
-# 4. 验证
-node -v    # 期望输出 v20.x.x
+# 4. Verify
+node -v    # Expect v20.x.x
 ```
 
-Ubuntu 也可直接用 apt（但版本可能偏旧）：
+On Ubuntu you can also use apt directly (but the version may be old):
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y nodejs npm
 ```
 
-### 验证环境
+### Verify the environment
 
 ```sh
 node -v && npm -v && git --version
 ```
 
-**预期结果**：三个版本号都正常打印。如果 `node -v` 低于 18，请先升级，否则后续 `npm install` 会失败。
+**Expected result**: all three version numbers print. If `node -v` is below 18, upgrade first, or the later `npm install` will fail.
 
 ---
 
-## 搭建项目骨架
+## Set Up the Project Skeleton
 
-### 1. 创建仓库并克隆
-
-```sh
-# 在 GitHub 上新建一个空仓库（不要勾选 "Add a README file"）
-# 然后克隆下来
-git clone git@github.com:你的用户名/你的仓库名.git
-cd 你的仓库名
-```
-
-如果 SSH 克隆报权限错误，改用 HTTPS：
+### 1. Create the repository and clone it
 
 ```sh
-git clone https://github.com/你的用户名/你的仓库名.git
+# Create an empty repository on GitHub (do not tick "Add a README file")
+# Then clone it
+git clone git@github.com:your-username/your-repo.git
+cd your-repo
 ```
 
-### 2. 创建 `package.json`
+If cloning over SSH gives a permission error, use HTTPS instead:
+
+```sh
+git clone https://github.com/your-username/your-repo.git
+```
+
+### 2. Create `package.json`
 
 ```sh
 npm init -y
 ```
 
-然后把内容改成下面这样（也可以直接手写这个文件）：
+Then change its contents to the following (or write the file by hand):
 
 ```json
 {
-  "name": "你的仓库名",
+  "name": "your-repo",
   "version": "1.0.0",
-  "description": "你的网站描述",
+  "description": "Your site description",
   "type": "module",
   "private": true,
   "scripts": {
@@ -145,48 +145,48 @@ npm init -y
 }
 ```
 
-三个脚本的作用：
+What the three scripts do:
 
-| 脚本 | 作用 | 什么时候用 |
-|------|------|-----------|
-| `npm run dev` | 启动开发服务器，改文件自动刷新 | 日常写文档时 |
-| `npm run build` | 构建静态网页到 `.vitepress/dist/` | 提交前验证、CI 中 |
-| `npm run preview` | 本地预览构建结果 | 模拟线上效果 |
+| Script | What it does | When to use it |
+|--------|--------------|----------------|
+| `npm run dev` | Starts the dev server; reloads automatically when files change | While writing docs |
+| `npm run build` | Builds the static site into `.vitepress/dist/` | Before committing, and in CI |
+| `npm run preview` | Serves the build output locally | To see what the live site will look like |
 
-> `npm init -y` 生成的文件里 `scripts` 是空的，直接覆盖即可。注意 `"type": "module"` 这行不能少，VitePress 配置用的是 ES Module 语法。
+> The `scripts` section generated by `npm init -y` is empty; just overwrite it. Don't drop the `"type": "module"` line: the VitePress config uses ES Module syntax.
 
-### 3. 创建目录结构
+### 3. Create the directory structure
 
 ```sh
 mkdir -p docs/public .vitepress/theme/styles .github/workflows
 ```
 
-各目录用途：
+What each directory is for:
 
 ```
-docs/                        ← Markdown 教程内容
-docs/public/                 ← 图片、logo 等静态资源
-.vitepress/                  ← 站点配置
-.vitepress/theme/            ← 主题定制
-.vitepress/theme/styles/     ← 自定义样式
-.github/workflows/           ← CI 配置
+docs/                        ← Markdown tutorials
+docs/public/                 ← Static assets such as images and the logo
+.vitepress/                  ← Site config
+.vitepress/theme/            ← Theme customization
+.vitepress/theme/styles/     ← Custom styles
+.github/workflows/           ← CI config
 ```
 
-### 4. 安装依赖
+### 4. Install dependencies
 
 ```sh
 npm install
 ```
 
-**预期结果**：
+**Expected result**:
 
 ```
 added 125 packages, and audited 126 packages in 28s
 ```
 
-可能会看到 `3 vulnerabilities (2 moderate, 1 high)` 的提示——这是 VitePress 依赖链里的传递依赖告警，**不影响构建和部署**，可以忽略。
+You may see a `3 vulnerabilities (2 moderate, 1 high)` warning. These come from transitive dependencies in the VitePress dependency chain; they **don't affect building or deployment** and can be ignored.
 
-### 5. 配置 `.gitignore`
+### 5. Configure `.gitignore`
 
 ```sh
 cat >> .gitignore << 'EOF'
@@ -201,30 +201,30 @@ dist
 EOF
 ```
 
-> `node_modules`（依赖）和 `.vitepress/dist`（构建产物）绝对不能提交。前者体积巨大，后者每次构建都不一样，提交它们会让仓库变得混乱。
+> Never commit `node_modules` (dependencies) or `.vitepress/dist` (build output). The first is huge, and the second changes on every build; committing them clutters the repository.
 
 ---
 
-## 编写站点配置
+## Write the Site Config
 
-创建 `.vitepress/config.ts`：
+Create `.vitepress/config.ts`:
 
 ```ts
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
-  title: '我的文档网站',
-  description: '一句话描述你的网站',
-  lang: 'zh-CN',
+  title: 'My Docs Site',
+  description: 'A one-line description of your site',
+  lang: 'en-US',
   srcDir: 'docs',
 
-  // GitHub Pages 项目站点路径，必须包含仓库名！
-  // https://<用户名>.github.io/<仓库名>/
-  base: '/你的仓库名/',
+  // Path of a GitHub Pages project site; it must include the repository name!
+  // https://<username>.github.io/<repo>/
+  base: '/your-repo/',
 
   head: [
-    // head 里的路径不会自动加 base，必须手动带上仓库名
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/你的仓库名/logo.svg' }],
+    // Paths in head don't get base added automatically, so include the repo name by hand
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/your-repo/logo.svg' }],
   ],
 
   markdown: {
@@ -234,83 +234,96 @@ export default defineConfig({
   themeConfig: {
     logo: '/logo.svg',
 
-    // 顶部导航
+    // Top navigation
     nav: [
-      { text: '首页', link: '/' },
-      { text: '开始阅读', link: '/guide/getting-started' },
+      { text: 'Home', link: '/' },
+      { text: 'Get Started', link: '/guide/getting-started' },
     ],
 
-    // 左侧边栏
+    // Left sidebar
     sidebar: [
       {
-        text: '指南',
+        text: 'Guide',
         collapsed: false,
         items: [
-          { text: '入门', link: '/guide/getting-started' },
-          { text: '进阶', link: '/guide/advanced' },
+          { text: 'Getting Started', link: '/guide/getting-started' },
+          { text: 'Advanced', link: '/guide/advanced' },
         ],
       },
     ],
 
-    // 本地搜索（无需外部服务）
+    // Local search (no external service needed)
     search: {
       provider: 'local',
-      options: {
-        translations: {
-          button: {
-            buttonText: '搜索文档',
-            buttonAriaLabel: '搜索文档',
-          },
-        },
-      },
     },
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/你的用户名/你的仓库名' },
+      { icon: 'github', link: 'https://github.com/your-username/your-repo' },
     ],
 
     outline: [2, 3],
-    lastUpdated: true,
-    docFooter: { prev: '上一篇', next: '下一篇' },
-    returnToTopLabel: '回到顶部',
-    sidebarMenuLabel: '菜单',
   },
 })
 ```
 
-### 三个必须注意的配置项
+### Three settings you must get right
 
-**① `base` —— 最容易出错的地方**
+**① `base` — the easiest one to get wrong**
 
-GitHub Pages 项目站点实际访问路径是 `https://用户名.github.io/仓库名/`，所以 `base` 必须写成 `/仓库名/`。
+A GitHub Pages project site is served at `https://username.github.io/repo/`, so `base` must be `/repo/`.
 
-如果漏掉或写错，构建**不会报错**，但线上页面白屏（CSS/JS 全部 404）。验证方法：
+If it's missing or wrong, the build **won't report an error**, but the live pages will be blank (every CSS/JS file returns 404). To check:
 
 ```sh
 npm run build
 grep -o 'href="/[^"]*assets[^"]*css"' .vitepress/dist/index.html
 ```
 
-正确输出应以 `/你的仓库名/assets/` 开头。
+The output should start with `/your-repo/assets/`.
 
 **② `srcDir: 'docs'`**
 
-告诉 VitePress 去 `docs/` 目录找 Markdown。如果你想用根目录，把这行删掉即可。
+Tells VitePress to look for Markdown in `docs/`. If you want to use the repository root instead, delete this line.
 
-**③ 侧边栏 `link` 必须带前导斜杠**
+**③ Sidebar `link` values need a leading slash**
 
 ```ts
-{ text: '入门', link: '/guide/getting-started' }   // ✅ 正确
-{ text: '入门', link: 'guide/getting-started' }    // ❌ 错误，不会生效
+{ text: 'Getting Started', link: '/guide/getting-started' }   // ✅ correct
+{ text: 'Getting Started', link: 'guide/getting-started' }    // ❌ wrong, won't work
 ```
 
-链接对应的是文件路径去掉 `.md` 后缀。例如 `docs/guide/getting-started.md` → `/guide/getting-started`。
+A link is the file path without the `.md` suffix. For example, `docs/guide/getting-started.md` → `/guide/getting-started`.
+
+### Optional: a second language
+
+This site is bilingual: English is the default locale and Simplified Chinese lives under `/zh/`. To do the same, mirror every page under `docs/zh/` with the same relative path, and declare both locales in the config, each with its own `nav` and `sidebar`:
+
+```ts
+export default defineConfig({
+  // ...
+  locales: {
+    root: {
+      label: 'English',
+      lang: 'en-US',
+      themeConfig: { nav: [/* links like /guide/... */], sidebar: [/* ... */] },
+    },
+    zh: {
+      label: '简体中文',
+      lang: 'zh-CN',
+      link: '/zh/',
+      themeConfig: { nav: [/* links like /zh/guide/... */], sidebar: [/* ... */] },
+    },
+  },
+})
+```
+
+VitePress then shows a language switcher that jumps to the same page in the other locale, and local search builds a separate index per locale. See this repository's `.vitepress/config.ts` for a complete example, including translated UI labels.
 
 ---
 
-## 编写主题与首页
+## Write the Theme and Home Page
 
-### 1. 主题入口 `.vitepress/theme/index.ts`
+### 1. Theme entry `.vitepress/theme/index.ts`
 
 ```ts
 import { h } from 'vue'
@@ -324,7 +337,7 @@ export default {
 } satisfies Theme
 ```
 
-### 2. 自定义配色 `.vitepress/theme/styles/vars.css`
+### 2. Custom colors `.vitepress/theme/styles/vars.css`
 
 ```css
 :root {
@@ -337,51 +350,51 @@ export default {
   --vp-c-brand-dimm: rgba(59, 130, 246, 0.12);
 }
 
-/* 首页渐变标题 */
+/* Gradient title on the home page */
 :root {
   --vp-home-hero-name-color: transparent;
   --vp-home-hero-name-background: -webkit-linear-gradient(120deg, #3b82f6 30%, #06b6d4);
 }
 ```
 
-改主色调只需改 `--vp-c-brand` 这一个值，全站按钮、链接、强调色都会跟着变。
+To change the main color, change only `--vp-c-brand`; buttons, links and accents across the site follow it.
 
-### 3. 首页 `docs/index.md`
+### 3. Home page `docs/index.md`
 
 ```markdown
 ---
 layout: home
 
 hero:
-  name: "我的文档网站"
-  text: "清晰的一句话副标题"
-  tagline: "更详细的介绍文案"
+  name: "My Docs Site"
+  text: "A clear one-line subtitle"
+  tagline: "A longer introduction"
   actions:
     - theme: brand
-      text: 开始阅读
+      text: Get Started
       link: /guide/getting-started
     - theme: alt
       text: View on GitHub
-      link: https://github.com/你的用户名/你的仓库名
+      link: https://github.com/your-username/your-repo
 
 features:
   - icon: 🚀
-    title: 快速上手
-    details: 这里写这个功能的简短描述。
+    title: Quick Start
+    details: A short description of this feature.
     link: /guide/getting-started
 
   - icon: 📖
-    title: 完整文档
-    details: 这里写这个功能的简短描述。
+    title: Full Documentation
+    details: A short description of this feature.
     link: /guide/advanced
 ---
 ```
 
-> `---` 包裹的这段是 **frontmatter**，必须放在文件最开头，中间不能有空行，否则不生效。
+> The block wrapped in `---` is the **frontmatter**. It must be at the very top of the file with no blank lines before it, or it won't take effect.
 
-### 4. 站点图标 `docs/public/logo.svg`
+### 4. Site icon `docs/public/logo.svg`
 
-创建一个简单的 SVG：
+Create a simple SVG:
 
 ```xml
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
@@ -390,17 +403,17 @@ features:
 </svg>
 ```
 
-放在 `docs/public/` 下，访问路径就是 `/logo.svg`（不含 `public`）。
+Put it in `docs/public/`; it is served at `/logo.svg` (without `public`).
 
 ---
 
-## 放置文档内容
+## Add the Content
 
-### 目录约定
+### Directory layout
 
 ```
 docs/
-├── index.md              ← 首页（特殊文件名）
+├── index.md              ← Home page (special file name)
 ├── guide/
 │   ├── getting-started.md
 │   └── advanced.md
@@ -408,101 +421,101 @@ docs/
     └── logo.svg
 ```
 
-### 写一篇文档
+### Write a page
 
 ```markdown
-# 一级标题
+# Top-level title
 
-开头一句话简介。
+A one-sentence introduction.
 
-## 二级标题
+## Second-level heading
 
-正文内容。
+Body text.
 
-### 三级标题
+### Third-level heading
 
-- 列表项
-- 列表项
+- List item
+- List item
 
 ```sh
-sudo apt-get install 示例命令
+sudo apt-get install example-command
 ```
 ```
 
-### 关于代码块语言标注
+### Language tags on code blocks
 
-**必须标注语言**，否则没有语法高亮：
+**Always add a language tag**, or there's no syntax highlighting:
 
-| 标注 | 用途 |
-|------|------|
-| `sh` / `bash` | Shell 命令 |
+| Tag | Use for |
+|-----|---------|
+| `sh` / `bash` | Shell commands |
 | `python` | Python |
 | `json` | JSON |
 | `c` / `cpp` | C / C++ |
-| `ini` | 配置文件、ini 风格 |
+| `ini` | Config files, ini style |
 | `yaml` | YAML |
 
-> 标了 VitePress 不认识的语言（如 `kconfig`）**不会报错**，但会退化成纯文本。构建时会看到 `The language 'xxx' is not loaded` 的提示，把它换成受支持的即可。
+> A language VitePress doesn't know (such as `kconfig`) **won't cause an error**, but it falls back to plain text. During the build you'll see `The language 'xxx' is not loaded`; switch to a supported tag.
 
-### 文档之间的相对链接
+### Relative links between pages
 
-同一目录内用相对路径：
-
-```markdown
-参见 [进阶指南](./advanced.md)
-```
-
-跨目录用 `../`：
+Within the same directory, use a relative path:
 
 ```markdown
-参见 [NuttX 指南](../embedded_hardware/nuttx_driver_porting_guide.md)
+See the [advanced guide](./advanced.md)
 ```
 
-> **重要**：链接到 `.sh`、`.py` 等非 Markdown 文件时，VitePress 会把它当成页面并检查，**找不到就直接让构建失败**。解决方案是改用 GitHub 绝对链接：
+Across directories, use `../`:
+
+```markdown
+See the [NuttX guide](../embedded_hardware/nuttx_driver_porting_guide.md)
+```
+
+> **Important**: when you link to a non-Markdown file such as `.sh` or `.py`, VitePress treats it as a page and checks it; **if it can't find it, the build fails**. Use an absolute GitHub link instead:
 >
 > ```markdown
-> [setup-dev-env.sh](https://github.com/用户名/仓库名/blob/main/docs/xxx/setup-dev-env.sh)
+> [setup-dev-env.sh](https://github.com/username/repo/blob/main/docs/xxx/setup-dev-env.sh)
 > ```
 
 ---
 
-## 本地预览与验证
+## Local Preview and Checks
 
-### 启动开发服务器
+### Start the dev server
 
 ```sh
 npm run dev
 ```
 
-**预期结果**：
+**Expected result**:
 
 ```
   vitepress v1.6.4
 
-  ➜  Local:   http://localhost:5173/你的仓库名/
-  ➜  Network: http://192.168.x.x:5173/你的仓库名/
+  ➜  Local:   http://localhost:5173/your-repo/
+  ➜  Network: http://192.168.x.x:5173/your-repo/
 ```
 
-在浏览器打开 `http://localhost:5173/你的仓库名/` 。
+Open `http://localhost:5173/your-repo/` in your browser.
 
-> 注意路径末尾的 `/你的仓库名/` 不能省，这是 `base` 配置决定的。
+> Don't leave off the trailing `/your-repo/`; it comes from the `base` setting.
 
-### 开发服务器特性
+### Dev server behavior
 
-- 改 Markdown 文件 → 页面**自动热更新**，不用重启
-- 改 `config.ts` → 通常也会自动重载；若没生效按 `Ctrl+C` 重启
-- 按 `Ctrl+C` 停止服务器
+- Edit a Markdown file → the page **hot-reloads**; no restart needed
+- Edit `config.ts` → it usually reloads too; if not, press `Ctrl+C` and restart
+- Press `Ctrl+C` to stop the server
 
-### 构建并预览
+### Build and preview
 
-模拟线上的最终效果：
+To see the final result as it will appear online:
 
 ```sh
-npm run build     # 构建
-npm run preview   # 预览构建结果
+npm run build     # Build
+npm run preview   # Preview the build output
 ```
 
-**预期结果**：
+**Expected result**:
 
 ```
 ✓ building client + server bundles...
@@ -510,19 +523,19 @@ npm run preview   # 预览构建结果
 build complete in 5.05s.
 ```
 
-### 提交前的检查清单
+### Pre-commit checklist
 
 ```sh
-# 1. 构建必须成功（无 error）
+# 1. The build must succeed (no errors)
 npm run build
 
-# 2. 页面数量正常
+# 2. The page count looks right
 find .vitepress/dist -name "*.html" | wc -l
 
-# 3. 资源路径带 base 前缀
+# 3. Asset paths have the base prefix
 grep -o 'href="/[^"]*assets[^"]*css"' .vitepress/dist/index.html
 
-# 4. 没有断链
+# 4. No broken links
 grep -rnoP '\]\(\K[^)#][^)]*' --include=*.md docs/ \
   | while IFS=: read f l t; do
       case "$t" in http*) continue;; esac
@@ -531,13 +544,13 @@ grep -rnoP '\]\(\K[^)#][^)]*' --include=*.md docs/ \
     done
 ```
 
-第 4 步**没有任何输出**就说明没有断链。
+If step 4 prints **nothing**, there are no broken links.
 
 ---
 
-## 配置 GitHub Actions 自动部署
+## Set Up GitHub Actions Deployment
 
-创建 `.github/workflows/gitpage.yml`：
+Create `.github/workflows/gitpage.yml`:
 
 ```yaml
 name: Build & Deploy to GitHub Pages
@@ -565,7 +578,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          # lastUpdated 需要完整 git 历史才能显示每页真实的更新时间
+          # lastUpdated needs the full git history to show each page's real update time
           fetch-depth: 0
 
       - name: Install Node.js
@@ -598,27 +611,27 @@ jobs:
         uses: actions/deploy-pages@v5
 ```
 
-### 这份配置在做什么
+### What this config does
 
-| 部分 | 作用 |
-|------|------|
-| `on.push.branches: [main]` | 只在 `main` 分支有推送时触发 |
-| `workflow_dispatch` | 允许在 Actions 页面手动点「Run workflow」触发 |
-| `permissions` | 授予写入 Pages 的最小权限 |
-| `concurrency` | 多次推送时取消旧的未完成构建，避免发布出旧版本 |
-| `npm ci` | 按 `package-lock.json` 精确安装依赖，比 `npm install` 更可复现 |
-| `upload-pages-artifact` | 把构建产物交给部署步骤 |
-| `deploy-pages` | 官方部署到 GitHub Pages |
+| Part | What it does |
+|------|--------------|
+| `on.push.branches: [main]` | Runs only when something is pushed to `main` |
+| `workflow_dispatch` | Lets you trigger it manually with "Run workflow" on the Actions page |
+| `permissions` | Grants the minimum permissions needed to write to Pages |
+| `concurrency` | Cancels older unfinished builds when you push several times, so an old version is never published |
+| `npm ci` | Installs exactly what `package-lock.json` lists; more reproducible than `npm install` |
+| `upload-pages-artifact` | Hands the build output to the deploy job |
+| `deploy-pages` | The official deployment to GitHub Pages |
 
-> **`npm ci` 需要 `package-lock.json` 存在且与 `package.json` 同步。** 如果你手动改了 `package.json` 的依赖，务必先本地跑一次 `npm install` 提交更新后的 lock 文件，否则 CI 会失败。
+> **`npm ci` needs a `package-lock.json` that is in sync with `package.json`.** If you change dependencies in `package.json` by hand, run `npm install` locally first and commit the updated lock file, or CI will fail.
 
-> **注意**：本配置用的是 GitHub 官方部署方式，不需要 `gh-pages` 分支，也不需要 Personal Access Token。仓库 Settings → Pages 的 Source 必须选 **GitHub Actions**。
+> **Note**: this config uses GitHub's official deployment method. It needs no `gh-pages` branch and no Personal Access Token. In the repository's Settings → Pages, Source must be set to **GitHub Actions**.
 
 ---
 
-## 开启 GitHub Pages
+## Enable GitHub Pages
 
-### 1. 推送代码
+### 1. Push the code
 
 ```sh
 git add .
@@ -626,188 +639,188 @@ git commit -m "feat: add vitepress documentation site"
 git push origin main
 ```
 
-### 2. 在仓库设置里开启 Pages
+### 2. Enable Pages in the repository settings
 
-进入 **Settings → Pages**：
+Go to **Settings → Pages**:
 
-- **Source** 选择 **GitHub Actions**
-- 点击 **Save**
+- Set **Source** to **GitHub Actions**
+- Click **Save**
 
-如果页面没有这一项，先确认仓库不是 Private（私有仓库的 GitHub Pages 需要付费方案），或先手动运行一次 workflow 让 Actions 出现。
+If the option isn't there, check that the repository isn't private (GitHub Pages for private repositories requires a paid plan), or run the workflow once manually so Actions shows up.
 
-### 3. 等待部署完成
+### 3. Wait for the deployment to finish
 
-进入 **Actions** 标签页，找到 "Build & Deploy to GitHub Pages"：
+Open the **Actions** tab and find "Build & Deploy to GitHub Pages":
 
 ```
 ✅ Build & Deploy to GitHub Pages
-   ├── ✅ Build        （约 1 分钟）
-   └── ✅ Deploy       （约 30 秒）
+   ├── ✅ Build        (about 1 minute)
+   └── ✅ Deploy       (about 30 seconds)
 ```
 
-点进 Deploy 步骤，展开 "Deploy to GitHub Pages"，里面会显示你的网站地址。
+Open the Deploy job and expand "Deploy to GitHub Pages"; it shows your site's URL.
 
-### 4. 访问网站
+### 4. Visit the site
 
 ```
-https://你的用户名.github.io/你的仓库名/
+https://your-username.github.io/your-repo/
 ```
 
-### 5.（可选）自定义域名
+### 5. (Optional) Custom domain
 
-如果你有域名，**Settings → Pages → Custom domain** 填入域名，然后在该域名的 DNS 里添加一条 `CNAME` 记录指向 `你的用户名.github.io`。
+If you have a domain, enter it under **Settings → Pages → Custom domain**, then add a `CNAME` DNS record for that domain pointing to `your-username.github.io`.
 
-在 `docs/public/` 下放一个 `CNAME` 文件（内容为域名），可以让自定义域名在每次构建后依然生效。
+Put a `CNAME` file (containing the domain) in `docs/public/` so the custom domain keeps working after every build.
 
 ---
 
-## 上线后的日常修改流程
+## Day-to-Day Editing After Launch
 
-这是最常用的部分。**日常只需要改 `docs/` 里的 Markdown 文件。**
+This is the part you'll use most. **Day to day, you only edit the Markdown files in `docs/`.**
 
-### 完整流程
+### Full workflow
 
 ```sh
-# 1. 更新本地仓库
+# 1. Update your local repository
 git pull origin main
 
-# 2. 创建分支（如果 main 是受保护分支）
+# 2. Create a branch (if main is protected)
 git checkout -b update/my-docs
 
-# 3. 编辑文档
+# 3. Edit the docs
 vim docs/guide/getting-started.md
 
-# 4. 本地预览确认
+# 4. Preview locally
 npm run dev
 
-# 5. 提交
+# 5. Commit
 git add docs/
-git commit -m "update: 完善入门指南的说明"
+git commit -m "update: clarify the getting started guide"
 
-# 6. 推送分支
+# 6. Push the branch
 git push origin update/my-docs
 
-# 7. 在 GitHub 上开 Pull Request，等合并
+# 7. Open a Pull Request on GitHub and wait for it to be merged
 ```
 
-合并到 `main` 后，Actions 自动重新构建部署，约 1-2 分钟后线上更新。
+After the merge into `main`, Actions rebuilds and redeploys automatically; the live site updates in about 1–2 minutes.
 
-### 如果 main 不是受保护分支
+### If main is not protected
 
-可以直接：
+You can push directly:
 
 ```sh
 git add docs/
-git commit -m "update: 完善入门指南的说明"
+git commit -m "update: clarify the getting started guide"
 git push origin main
 ```
 
-### 常见修改场景速查
+### Common edits at a glance
 
-| 我想做什么 | 改哪里 |
-|------------|--------|
-| 修改某篇教程内容 | `docs/xxx/yyy.md` |
-| 新增一篇教程 | 在 `docs/` 下新建 `.md`，然后在 `.vitepress/config.ts` 的 `sidebar` 里加一条 |
-| 调整侧边栏顺序 | `.vitepress/config.ts` 的 `sidebar` 数组 |
-| 调整顶部导航 | `.vitepress/config.ts` 的 `nav` 数组 |
-| 改网站标题/描述 | `.vitepress/config.ts` 的 `title` / `description` |
-| 改主色调 | `.vitepress/theme/styles/vars.css` 的 `--vp-c-brand` |
-| 改首页 hero 文案 | `docs/index.md` 的 frontmatter |
-| 换 logo | 替换 `docs/public/logo.svg` |
-| 加一张图片 | 放进 `docs/public/`，Markdown 里写 `![说明](/图片名.png)` |
+| I want to… | Edit |
+|------------|------|
+| Change a tutorial | `docs/xxx/yyy.md` (English) and `docs/zh/xxx/yyy.md` (Chinese) |
+| Add a tutorial | Create the `.md` file in both `docs/` and `docs/zh/`, then add it to the page list in `.vitepress/config.ts` |
+| Reorder the sidebar | The page list in `.vitepress/config.ts` |
+| Change the top nav | The `nav` function in `.vitepress/config.ts` |
+| Change the site title / description | `title` / `description` in `.vitepress/config.ts` |
+| Change the main color | `--vp-c-brand` in `.vitepress/theme/styles/vars.css` |
+| Change the home page hero text | The frontmatter of `docs/index.md` and `docs/zh/index.md` |
+| Replace the logo | Replace `docs/public/logo.svg` |
+| Add an image | Put it in `docs/public/` and write `![description](/image-name.png)` in Markdown |
 
-### 新增一篇文档的完整例子
+### Full example: adding a page
 
-假设要新增 `docs/guide/deploy.md`：
+Say you want to add `docs/guide/deploy.md`:
 
-**第 1 步**：创建文件
+**Step 1**: create the file
 
 ```sh
 cat > docs/guide/deploy.md << 'EOF'
-# 部署指南
+# Deployment Guide
 
-这里写正文。
+Body text goes here.
 
-## 前置条件
+## Prerequisites
 
-- 条件一
-- 条件二
+- Requirement one
+- Requirement two
 EOF
 ```
 
-**第 2 步**：在 `.vitepress/config.ts` 的 `sidebar` 里加一条
+**Step 2**: add an entry to `sidebar` in `.vitepress/config.ts`
 
 ```ts
 {
-  text: '指南',
+  text: 'Guide',
   collapsed: false,
   items: [
-    { text: '入门', link: '/guide/getting-started' },
-    { text: '进阶', link: '/guide/advanced' },
-    { text: '部署', link: '/guide/deploy' },   // ← 新增
+    { text: 'Getting Started', link: '/guide/getting-started' },
+    { text: 'Advanced', link: '/guide/advanced' },
+    { text: 'Deployment', link: '/guide/deploy' },   // ← new
   ],
 },
 ```
 
-> **忘记第 2 步会怎样？** 页面能访问（直接输入 URL），但侧边栏里没有入口，读者发现不了。所以这一步不能省。
+> **What if you forget step 2?** The page is reachable (by typing the URL), but there's no entry for it in the sidebar, so readers won't find it. Don't skip this step.
 
-**第 3 步**：预览确认，然后提交。
+**Step 3**: preview, then commit.
 
 ---
 
-## 常见问题排查
+## Troubleshooting
 
-### 1. 线上页面白屏，浏览器控制台报 404
+### 1. The live site is blank and the browser console shows 404s
 
-**原因**：`base` 配置不对。
+**Cause**: `base` is wrong.
 
-**诊断**：本地构建后看资源路径
+**Diagnose**: build locally and check the asset paths
 
 ```sh
 grep -o 'href="/[^"]*assets[^"]*css"' .vitepress/dist/index.html
 ```
 
-如果输出是 `href="/assets/style.css"`（缺少仓库名），说明 `base` 没生效。
+If the output is `href="/assets/style.css"` (missing the repository name), `base` isn't taking effect.
 
-**修复**：确认 `.vitepress/config.ts` 里写了正确的仓库名：
+**Fix**: make sure `.vitepress/config.ts` has the correct repository name:
 
 ```ts
-base: '/你的仓库名/',
+base: '/your-repo/',
 ```
 
-### 2. 本地 `localhost:5173` 打不开
+### 2. `localhost:5173` won't open
 
-先确认终端里 VitePress 输出的地址。可能是：
+First check the address VitePress printed in the terminal. Possible causes:
 
-- 端口被占用 → 换端口：`npm run dev -- --port 5174`
-- 浏览器强制走 HTTPS → 试试 `http://127.0.0.1:5173/你的仓库名/`
-- 在容器/WSL 里 → 用 `Network:` 那行的地址从宿主机访问
+- The port is in use → use another port: `npm run dev -- --port 5174`
+- The browser forces HTTPS → try `http://127.0.0.1:5173/your-repo/`
+- You're inside a container/WSL → open the `Network:` address from the host
 
-### 3. 构建报 `dead link(s) found`
+### 3. The build fails with `dead link(s) found`
 
-**原因**：Markdown 里有个链接指向不存在的文件。
+**Cause**: a Markdown link points to a file that doesn't exist.
 
-**诊断**：构建输出会直接告诉你是哪个文件的哪一行，例如：
+**Diagnose**: the build output tells you the file and line, for example:
 
 ```
 (!) Found dead link ./setup-dev-env.sh in file guide/xxx.md
 ```
 
-**修复**：
-- 链接到非 Markdown 文件（`.sh`/`.py`）→ 改用 GitHub 绝对链接
-- 链接路径写错 → 改成正确的相对路径
+**Fix**:
+- Link to a non-Markdown file (`.sh`/`.py`) → use an absolute GitHub link
+- Wrong link path → correct the relative path
 
-### 4. 构建报 `The language 'xxx' is not loaded`
+### 4. The build reports `The language 'xxx' is not loaded`
 
-**原因**：代码块标注了 VitePress 不支持的语言。
+**Cause**: a code block is tagged with a language VitePress doesn't support.
 
-**修复**：换成受支持的标注（见前文表格），或去掉标注。
+**Fix**: switch to a supported tag (see the table above), or remove the tag.
 
-### 5. CI 报 `npm ci` 失败
+### 5. `npm ci` fails in CI
 
-**原因**：`package-lock.json` 与 `package.json` 不同步。
+**Cause**: `package-lock.json` is out of sync with `package.json`.
 
-**修复**：本地执行并提交更新后的 lock 文件。
+**Fix**: run the following locally and commit the updated lock file.
 
 ```sh
 npm install
@@ -815,96 +828,98 @@ git add package-lock.json
 git commit -m "chore: update lock file"
 ```
 
-### 6. CI 构建成功但网站没更新
+### 6. CI succeeds but the site doesn't update
 
-依次检查：
+Check in order:
 
-1. 你的提交是否真的合并进了 `main`（看 Actions 触发的是哪个 commit）
-2. 部署步骤是否成功（点进 Deploy 看日志）
-3. 浏览器缓存 → 强制刷新 `Ctrl+Shift+R`
+1. Did your commit really get merged into `main`? (See which commit triggered the Actions run.)
+2. Did the deploy job succeed? (Open Deploy and read the log.)
+3. Browser cache → hard refresh with `Ctrl+Shift+R`
 
-### 7. Actions 页面根本没有 Build & Deploy 这个 workflow
+### 7. The Build & Deploy workflow doesn't appear on the Actions page at all
 
-**原因**：workflow 文件没被识别。
+**Cause**: the workflow file wasn't recognized.
 
-**检查**：
+**Check**:
 
 ```sh
-# 确认文件路径正确（注意是 .github/workflows/ 不是 github/workflows）
+# Make sure the path is right (.github/workflows/, not github/workflows)
 ls -la .github/workflows/
 
-# 确认 YAML 语法正确（缩进不能错）
+# Make sure the YAML is valid (indentation matters)
 cat .github/workflows/gitpage.yml
 ```
 
-另外确认文件确实已推送到远程：
+Also make sure the file has actually been pushed:
 
 ```sh
 git status
 git log --oneline -1
 ```
 
-### 8. 侧边栏加了新条目但页面里没有
+### 8. A new sidebar entry doesn't show up
 
-**原因**：`link` 写错了，或者漏了前导斜杠。
+**Cause**: the `link` is wrong, or the leading slash is missing.
 
-**检查**：链接必须对应实际文件路径去掉 `.md`，且以 `/` 开头。
+**Check**: the link must be the real file path without `.md`, starting with `/`.
 
 ```ts
-{ text: '部署', link: '/guide/deploy' }   // ✅ 对应 docs/guide/deploy.md
-{ text: '部署', link: 'guide/deploy' }    // ❌ 缺前导斜杠
-{ text: '部署', link: '/guide/deploy.md' } // ❌ 不要带 .md
+{ text: 'Deployment', link: '/guide/deploy' }   // ✅ matches docs/guide/deploy.md
+{ text: 'Deployment', link: 'guide/deploy' }    // ❌ missing leading slash
+{ text: 'Deployment', link: '/guide/deploy.md' } // ❌ don't include .md
 ```
 
-### 9. 搜索功能搜不到内容
+### 9. Search doesn't find content
 
-VitePress 本地搜索在**构建时**生成索引，所以：
+VitePress local search builds its index **at build time**, so:
 
-- 新增文档后要重新 `npm run dev`（或重启）才会进索引
-- 索引默认收录标题和正文，确认标题不是纯图片或纯符号
-
----
-
-## 速查表
-
-### 常用命令
-
-| 命令 | 作用 |
-|------|------|
-| `npm install` | 安装依赖（改了 `package.json` 后执行） |
-| `npm run dev` | 启动本地预览服务器 |
-| `npm run build` | 构建静态网站 |
-| `npm run preview` | 预览构建结果 |
-| `npm ci` | 按 lock 文件精确安装（CI 用） |
-
-### 文件位置速查
-
-| 我要改… | 文件 |
-|---------|------|
-| 教程正文 | `docs/**/*.md` |
-| 首页 | `docs/index.md` |
-| 导航 / 侧边栏 / 搜索 / 标题 | `.vitepress/config.ts` |
-| 配色 | `.vitepress/theme/styles/vars.css` |
-| Logo / 图片 | `docs/public/` |
-| 自动化部署 | `.github/workflows/gitpage.yml` |
-| 忽略文件 | `.gitignore` |
-
-### 关键概念
-
-| 概念 | 说明 |
-|------|------|
-| `base` | 站点部署路径，必须是 `/仓库名/`，配错会白屏 |
-| `srcDir` | Markdown 源目录，本项目是 `docs` |
-| frontmatter | 文件开头的 `---` 块，用于配置首页/页面元信息 |
-| 死链 | 指向不存在文件的链接，会导致构建失败 |
-| `npm ci` | CI 中按 lock 文件安装依赖，可复现 |
+- After adding a page, restart `npm run dev` so it gets indexed
+- The index covers headings and body text by default; make sure headings aren't just images or symbols
 
 ---
 
-## 相关链接
+## Cheat Sheet
 
-- [VitePress 官方文档](https://vitepress.dev/)
-- [VitePress 配置参考](https://vitepress.dev/reference/site-config)
-- [GitHub Pages 官方文档](https://docs.github.com/en/pages)
-- [GitHub Actions 文档](https://docs.github.com/en/actions)
-- [Markdown 语法参考](https://www.markdownguide.org/basic-syntax/)
+### Common commands
+
+| Command | What it does |
+|---------|--------------|
+| `npm install` | Install dependencies (run after changing `package.json`) |
+| `npm run dev` | Start the local preview server |
+| `npm run build` | Build the static site |
+| `npm run preview` | Preview the build output |
+| `npm ci` | Install exactly from the lock file (for CI) |
+
+### Where things live
+
+| I want to change… | File |
+|-------------------|------|
+| Tutorial text | `docs/**/*.md` (English) and `docs/zh/**/*.md` (Chinese) |
+| Home page | `docs/index.md` and `docs/zh/index.md` |
+| Nav / sidebar / search / title | `.vitepress/config.ts` |
+| Colors | `.vitepress/theme/styles/vars.css` |
+| Logo / images | `docs/public/` |
+| Automated deployment | `.github/workflows/gitpage.yml` |
+| Ignored files | `.gitignore` |
+
+### Key concepts
+
+| Concept | Meaning |
+|---------|---------|
+| `base` | The path the site is deployed under; must be `/repo-name/`, or the site goes blank |
+| `srcDir` | The Markdown source directory; `docs` in this project |
+| `locales` | One entry per language; the default (`root`) is English, `zh` is served under `/zh/` |
+| frontmatter | The `---` block at the top of a file, used for home page and page metadata |
+| Dead link | A link to a file that doesn't exist; it fails the build |
+| `npm ci` | Installs dependencies from the lock file in CI; reproducible |
+
+---
+
+## Related Links
+
+- [VitePress documentation](https://vitepress.dev/)
+- [VitePress config reference](https://vitepress.dev/reference/site-config)
+- [VitePress internationalization](https://vitepress.dev/guide/i18n)
+- [GitHub Pages documentation](https://docs.github.com/en/pages)
+- [GitHub Actions documentation](https://docs.github.com/en/actions)
+- [Markdown syntax reference](https://www.markdownguide.org/basic-syntax/)

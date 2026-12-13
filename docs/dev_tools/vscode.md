@@ -1,7 +1,7 @@
 - [Plugins](#plugins)
   - [LaTeX Workshop](#latex-workshop)
   - [Markdown All in One](#markdown-all-in-one)
-  - [Draw.io Integration](#drawio-integration)
+  - [Draw.io Integration](#draw-io-integration)
   - [Markdown Table Prettifier](#markdown-table-prettifier)
 
 # Plugins

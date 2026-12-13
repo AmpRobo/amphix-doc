@@ -1,174 +1,174 @@
-# NuttX 驱动移植完整指南
+# The Complete NuttX Driver Porting Guide
 
-**基于 ICM42688 传感器驱动移植实战经验**
-
----
-
-## 目录
-
-1. [NuttX 简介](#nuttx-简介)
-2. [NuttX 编译系统](#nuttx-编译系统)
-3. [驱动移植完整流程](#驱动移植完整流程)
-4. [ICM42688 实战案例](#icm42688-实战案例)
-5. [常见问题排查](#常见问题排查)
-6. [最佳实践](#最佳实践)
-7. [新手入门指南](#新手入门指南)
+**Based on hands-on experience porting the ICM42688 sensor driver**
 
 ---
 
-## NuttX 简介
+## Contents
 
-### 什么是 NuttX？
+1. [Introduction to NuttX](#introduction-to-nuttx)
+2. [The NuttX Build System](#the-nuttx-build-system)
+3. [The Complete Driver Porting Workflow](#the-complete-driver-porting-workflow)
+4. [ICM42688 Case Study](#icm42688-case-study)
+5. [Troubleshooting](#troubleshooting)
+6. [Best Practices](#best-practices)
+7. [Getting Started for Beginners](#getting-started-for-beginners)
 
-NuttX 是一个**实时操作系统 (RTOS)**，具有以下特点：
+---
 
-- **POSIX 兼容**: 支持标准的 POSIX API（open/close/read/write/ioctl）
-- **轻量级**: 适合嵌入式系统（最小配置 < 100 KB）
-- **模块化**: 驱动、文件系统、网络协议栈都是可选模块
-- **可扩展**: 类似 Linux 的配置系统（Kconfig/Make）
+## Introduction to NuttX
+
+### What is NuttX?
+
+NuttX is a **real-time operating system (RTOS)** with the following characteristics:
+
+- **POSIX compatible**: supports the standard POSIX API (open/close/read/write/ioctl)
+- **Lightweight**: suited to embedded systems (minimal configuration < 100 KB)
+- **Modular**: drivers, file systems and the network stack are all optional modules
+- **Extensible**: a Linux-like configuration system (Kconfig/Make)
 
 ### NuttX vs Linux
 
-| 特性 | NuttX | Linux |
-|------|-------|-------|
-| 实时性 | 强实时 | 软实时 |
-| 内存占用 | 极小（KB级） | 大（MB级） |
-| API 风格 | POSIX | POSIX + 自定义 |
-| 驱动模型 | 字符/块设备 | 字符/块/网络设备 |
-| 配置系统 | Kconfig | Kconfig |
-| 适用场景 | 微控制器 (MCU) | 微处理器 (MPU) |
+| Feature | NuttX | Linux |
+|---------|-------|-------|
+| Real-time behavior | Hard real-time | Soft real-time |
+| Memory footprint | Tiny (KB range) | Large (MB range) |
+| API style | POSIX | POSIX + custom |
+| Driver model | Character/block devices | Character/block/network devices |
+| Configuration system | Kconfig | Kconfig |
+| Typical targets | Microcontrollers (MCU) | Microprocessors (MPU) |
 
 ---
 
-## NuttX 编译系统
+## The NuttX Build System
 
-### 1. 目录结构
+### 1. Directory Layout
 
 ```
 nuttx/
-├── arch/                    # 架构相关代码
+├── arch/                    # Architecture-specific code
 │   ├── arm/
 │   │   ├── src/
-│   │   │   ├── common/     # ARM 通用代码
-│   │   │   ├── armv6-m/    # ARMv6-M 架构（Cortex-M0/M0+）
-│   │   │   └── rp2040/     # RP2040 芯片特定代码
+│   │   │   ├── common/     # Common ARM code
+│   │   │   ├── armv6-m/    # ARMv6-M architecture (Cortex-M0/M0+)
+│   │   │   └── rp2040/     # RP2040 chip-specific code
 │   │   └── include/
 │   └── ...
-├── boards/                  # 板级支持包 (BSP)
+├── boards/                  # Board support packages (BSP)
 │   └── arm/rp2040/raspberrypi-pico-w/
 │       ├── src/
-│       │   ├── rp2040_bringup.c    # 板级初始化
+│       │   ├── rp2040_bringup.c    # Board initialization
 │       │   └── ...
-│       ├── configs/                 # 预定义配置
-│       │   ├── nsh/                # NuttShell 配置
-│       │   ├── usbnsh/             # USB NSH 配置
-│       │   └── icm42688/           # 自定义配置
+│       ├── configs/                 # Predefined configurations
+│       │   ├── nsh/                # NuttShell configuration
+│       │   ├── usbnsh/             # USB NSH configuration
+│       │   └── icm42688/           # Custom configuration
 │       └── include/
-├── drivers/                 # 设备驱动
-│   ├── sensors/            # 传感器驱动
-│   ├── i2c/                # I2C 驱动
-│   ├── spi/                # SPI 驱动
+├── drivers/                 # Device drivers
+│   ├── sensors/            # Sensor drivers
+│   ├── i2c/                # I2C drivers
+│   ├── spi/                # SPI drivers
 │   └── ...
-├── include/                 # 公共头文件
+├── include/                 # Public headers
 │   └── nuttx/
-│       ├── sensors/        # 传感器 API
+│       ├── sensors/        # Sensor API
 │       ├── i2c/            # I2C API
 │       └── ...
-├── fs/                      # 文件系统
-├── net/                     # 网络协议栈
-├── sched/                   # 调度器
-├── libs/                    # C 库
-└── tools/                   # 编译工具
-    ├── configure.sh        # 配置脚本
+├── fs/                      # File systems
+├── net/                     # Network stack
+├── sched/                   # Scheduler
+├── libs/                    # C library
+└── tools/                   # Build tools
+    ├── configure.sh        # Configuration script
     └── ...
 
-apps/                        # 应用程序
-├── examples/               # 示例应用
-│   └── icm42688_test/     # ICM42688 测试程序
-├── nshlib/                 # NuttShell 库
+apps/                        # Applications
+├── examples/               # Example applications
+│   └── icm42688_test/     # ICM42688 test program
+├── nshlib/                 # NuttShell library
 └── ...
 ```
 
-### 2. 配置系统 (Kconfig)
+### 2. The Configuration System (Kconfig)
 
-NuttX 使用 **Kconfig** 配置系统（类似 Linux），配置文件层级：
+NuttX uses the **Kconfig** configuration system (like Linux). The configuration files are layered as follows:
 
 ```
-.config                     # 最终配置文件（生成的）
-├── arch/arm/Kconfig       # ARM 架构配置选项
-├── arch/arm/src/rp2040/Kconfig  # RP2040 芯片配置
-├── drivers/Kconfig        # 驱动配置
-├── drivers/sensors/Kconfig     # 传感器驱动配置
-└── boards/.../configs/nsh/defconfig  # 预定义配置模板
+.config                     # Final configuration (generated)
+├── arch/arm/Kconfig       # ARM architecture options
+├── arch/arm/src/rp2040/Kconfig  # RP2040 chip options
+├── drivers/Kconfig        # Driver options
+├── drivers/sensors/Kconfig     # Sensor driver options
+└── boards/.../configs/nsh/defconfig  # Predefined configuration template
 ```
 
-**关键概念**：
+**Key concepts**:
 
-- **Kconfig**: 定义配置选项（类似菜单）
-- **defconfig**: 预定义配置文件（保存选择的选项）
-- **.config**: 当前生效的配置（编译时使用）
+- **Kconfig**: defines the configuration options (like a menu)
+- **defconfig**: a predefined configuration file (stores the selected options)
+- **.config**: the active configuration (used at build time)
 
-### 3. 编译流程
+### 3. Build Flow
 
 ```bash
-# 步骤 1: 配置
+# Step 1: configure
 cd nuttx
-./tools/configure.sh <board>:<config>  # 例如: raspberrypi-pico-w:nsh
+./tools/configure.sh <board>:<config>  # e.g. raspberrypi-pico-w:nsh
 
-# 步骤 2: 修改配置（可选）
-make menuconfig   # 图形界面配置
-# 或直接编辑 .config 文件
+# Step 2: adjust the configuration (optional)
+make menuconfig   # Graphical configuration
+# or edit the .config file directly
 
-# 步骤 3: 更新依赖
-make olddefconfig  # 根据新配置更新依赖项
+# Step 3: update dependencies
+make olddefconfig  # Update dependent options from the new configuration
 
-# 步骤 4: 编译
-make -j$(nproc)    # 并行编译
+# Step 4: build
+make -j$(nproc)    # Parallel build
 
-# 步骤 5: 清理（必要时）
-make clean         # 清理编译产物
-make distclean     # 完全清理（包括配置）
+# Step 5: clean (when needed)
+make clean         # Remove build output
+make distclean     # Full clean (including the configuration)
 ```
 
-### 4. 编译产物
+### 4. Build Output
 
 ```
-nuttx              # ELF 格式固件（调试用）
-nuttx.bin          # 二进制固件
-nuttx.hex          # HEX 格式固件
-nuttx.uf2          # UF2 格式固件（RP2040 专用）
+nuttx              # Firmware in ELF format (for debugging)
+nuttx.bin          # Binary firmware
+nuttx.hex          # Firmware in HEX format
+nuttx.uf2          # Firmware in UF2 format (RP2040 only)
 ```
 
 ---
 
-## 驱动移植完整流程
+## The Complete Driver Porting Workflow
 
-### 整体架构
+### Overall Architecture
 
 ```
-应用程序 (icm42688_test)
+Application (icm42688_test)
     ↓ open("/dev/imu0", O_RDONLY)
 ────────────────────────────────────
-VFS 层 (fs/)
+VFS layer (fs/)
     ↓ file_operations
 ────────────────────────────────────
-驱动层 (drivers/sensors/icm42688.c)
+Driver layer (drivers/sensors/icm42688.c)
     ↓ icm_read() / icm_ioctl()
 ────────────────────────────────────
-总线层 (drivers/i2c/ 或 drivers/spi/)
+Bus layer (drivers/i2c/ or drivers/spi/)
     ↓ I2C_TRANSFER() / SPI_EXCHANGE()
 ────────────────────────────────────
-硬件抽象层 (arch/arm/src/rp2040/)
+Hardware abstraction layer (arch/arm/src/rp2040/)
     ↓ rp2040_i2c_transfer()
 ────────────────────────────────────
-硬件寄存器
+Hardware registers
 ```
 
-### 步骤 1: 创建驱动源文件
+### Step 1: Create the Driver Source File
 
-**位置**: `nuttx/drivers/sensors/icm42688.c`
+**Location**: `nuttx/drivers/sensors/icm42688.c`
 
-**核心结构**:
+**Core structure**:
 
 ```c
 #include <nuttx/config.h>
@@ -176,26 +176,26 @@ VFS 层 (fs/)
 #include <nuttx/i2c/i2c_master.h>
 #include <nuttx/sensors/icm42688.h>
 
-/* 1. 定义私有数据结构 */
+/* 1. Define the private data structure */
 struct icm42688_dev_s
 {
 #ifdef CONFIG_SENSORS_ICM42688_I2C
-  FAR struct i2c_master_s *i2c;  /* I2C 总线实例 */
-  uint8_t                  addr;  /* I2C 地址 */
-  uint32_t                 freq;  /* I2C 频率 */
+  FAR struct i2c_master_s *i2c;  /* I2C bus instance */
+  uint8_t                  addr;  /* I2C address */
+  uint32_t                 freq;  /* I2C frequency */
 #else
-  FAR struct spi_dev_s    *spi;   /* SPI 总线实例 */
+  FAR struct spi_dev_s    *spi;   /* SPI bus instance */
 #endif
-  mutex_t                  lock;  /* 互斥锁 */
+  mutex_t                  lock;  /* Mutex */
 };
 
-/* 2. 实现文件操作函数 */
+/* 2. Implement the file operations */
 static int icm_open(FAR struct file *filep);
 static int icm_close(FAR struct file *filep);
 static ssize_t icm_readf(FAR struct file *filep, FAR char *buffer, size_t buflen);
 static int icm_ioctl(FAR struct file *filep, int cmd, unsigned long arg);
 
-/* 3. 定义文件操作表 */
+/* 3. Define the file operations table */
 static const struct file_operations g_icmfops =
 {
   icm_open,   /* open */
@@ -206,7 +206,7 @@ static const struct file_operations g_icmfops =
   icm_ioctl,  /* ioctl */
 };
 
-/* 4. 实现注册函数 */
+/* 4. Implement the register function */
 int icm42688_register(FAR const char *devpath,
                       FAR struct i2c_master_s *i2c,
                       uint8_t addr)
@@ -214,7 +214,7 @@ int icm42688_register(FAR const char *devpath,
   FAR struct icm42688_dev_s *priv;
   int ret;
 
-  /* 分配私有数据（使用 sizeof(*priv) 更安全） */
+  /* Allocate private data (sizeof(*priv) is safer) */
   priv = kmm_zalloc(sizeof(*priv));
   if (priv == NULL)
     {
@@ -222,7 +222,7 @@ int icm42688_register(FAR const char *devpath,
       return -ENOMEM;
     }
 
-  /* 初始化私有数据 */
+  /* Initialize private data */
 #ifdef CONFIG_SENSORS_ICM42688_I2C
   priv->i2c  = i2c;
   priv->addr = addr;
@@ -232,11 +232,11 @@ int icm42688_register(FAR const char *devpath,
 #endif
   nxmutex_init(&priv->lock);
 
-  /* 注意：硬件初始化在 open() 函数中进行，而不是注册时
-   * 这样可以延迟初始化，只在设备被打开时才初始化硬件
+  /* Note: hardware initialization happens in open(), not at registration.
+   * This defers initialization until the device is actually opened.
    */
 
-  /* 注册字符设备 */
+  /* Register the character device */
   ret = register_driver(devpath, &g_icmfops, 0666, priv);
   if (ret < 0)
     {
@@ -251,31 +251,31 @@ int icm42688_register(FAR const char *devpath,
 }
 ```
 
-**关键 API**:
+**Key APIs**:
 
-- `I2C_TRANSFER(dev, msgs, count)`: I2C 传输（注意是宏，不是函数）
-- `register_driver(path, fops, mode, priv)`: 注册字符设备
-- `nxmutex_init/lock/unlock/destroy`: 互斥锁操作
-- `kmm_zalloc/kmm_free`: 内核内存分配
+- `I2C_TRANSFER(dev, msgs, count)`: I2C transfer (note: a macro, not a function)
+- `register_driver(path, fops, mode, priv)`: register a character device
+- `nxmutex_init/lock/unlock/destroy`: mutex operations
+- `kmm_zalloc/kmm_free`: kernel memory allocation
 
-**重要说明**:
+**Important notes**:
 
-1. **FAR 宏**: NuttX 中使用 `FAR` 宏来标记可能位于远地址空间的指针（在某些架构中）。在大多数现代架构中可以忽略，但为了兼容性建议保留。
+1. **The FAR macro**: NuttX uses the `FAR` macro to mark pointers that may live in a far address space (on some architectures). On most modern architectures it can be ignored, but keeping it is recommended for compatibility.
 
-2. **错误码**: NuttX 使用标准的 POSIX 错误码（负数），定义在 `<errno.h>` 中：
-   - `-ENOMEM`: 内存不足
-   - `-ENODEV`: 设备不存在或不可用
-   - `-EINVAL`: 无效参数
-   - `-EIO`: I/O 错误
+2. **Error codes**: NuttX uses standard POSIX error codes (negative values), defined in `<errno.h>`:
+   - `-ENOMEM`: out of memory
+   - `-ENODEV`: device does not exist or is unavailable
+   - `-EINVAL`: invalid argument
+   - `-EIO`: I/O error
 
-3. **返回值约定**: 
-   - 成功返回 `OK` (0)
-   - 失败返回负的错误码（如 `-ENOMEM`）
-   - `read()` 函数返回实际读取的字节数（成功时）或错误码（失败时）
+3. **Return value conventions**:
+   - Return `OK` (0) on success
+   - Return a negative error code on failure (e.g. `-ENOMEM`)
+   - `read()` returns the number of bytes actually read on success, or an error code on failure
 
-### 步骤 2: 创建公共头文件
+### Step 2: Create the Public Header
 
-**位置**: `nuttx/include/nuttx/sensors/icm42688.h`
+**Location**: `nuttx/include/nuttx/sensors/icm42688.h`
 
 ```c
 #ifndef __INCLUDE_NUTTX_SENSORS_ICM42688_H
@@ -284,21 +284,21 @@ int icm42688_register(FAR const char *devpath,
 #include <nuttx/config.h>
 #include <nuttx/i2c/i2c_master.h>
 
-/* 公共数据结构 */
+/* Public data structures */
 struct icm42688_axis3_s
 {
-  int16_t x;  /* X 轴原始数据 */
-  int16_t y;  /* Y 轴原始数据 */
-  int16_t z;  /* Z 轴原始数据 */
+  int16_t x;  /* X-axis raw data */
+  int16_t y;  /* Y-axis raw data */
+  int16_t z;  /* Z-axis raw data */
 };
 
 struct icm42688_ag_s
 {
-  struct icm42688_axis3_s accel;  /* 加速度计 */
-  struct icm42688_axis3_s gyro;   /* 陀螺仪 */
+  struct icm42688_axis3_s accel;  /* Accelerometer */
+  struct icm42688_axis3_s gyro;   /* Gyroscope */
 };
 
-/* 公共 API */
+/* Public API */
 #ifdef CONFIG_SENSORS_ICM42688_I2C
 int icm42688_register(FAR const char *devpath,
                       FAR struct i2c_master_s *i2c,
@@ -311,9 +311,9 @@ int icm42688_register(FAR const char *devpath,
 #endif /* __INCLUDE_NUTTX_SENSORS_ICM42688_H */
 ```
 
-### 步骤 3: 集成到 Kconfig
+### Step 3: Integrate with Kconfig
 
-**位置**: `nuttx/drivers/sensors/Kconfig`
+**Location**: `nuttx/drivers/sensors/Kconfig`
 
 ```ini
 config SENSORS_ICM42688
@@ -368,19 +368,19 @@ endif # SENSORS_ICM42688_I2C
 endif # SENSORS_ICM42688
 ```
 
-**Kconfig 语法说明**:
+**Kconfig syntax**:
 
-- `config XXX`: 定义配置选项
-- `bool "描述"`: 布尔选项（y/n）
-- `int "描述"`: 整数选项
-- `default`: 默认值
-- `depends on`: 依赖关系
-- `choice...endchoice`: 互斥选项
-- `if...endif`: 条件编译
+- `config XXX`: defines a configuration option
+- `bool "description"`: boolean option (y/n)
+- `int "description"`: integer option
+- `default`: default value
+- `depends on`: dependency
+- `choice...endchoice`: mutually exclusive options
+- `if...endif`: conditional block
 
-### 步骤 4: 集成到 Makefile
+### Step 4: Integrate with the Makefile
 
-**位置**: `nuttx/drivers/sensors/Make.defs`
+**Location**: `nuttx/drivers/sensors/Make.defs`
 
 ```makefile
 # ICM42688 6-Axis IMU
@@ -389,9 +389,9 @@ ifeq ($(CONFIG_SENSORS_ICM42688),y)
 endif
 ```
 
-### 步骤 5: 板级初始化
+### Step 5: Board Initialization
 
-**位置**: `nuttx/boards/arm/rp2040/raspberrypi-pico-w/src/rp2040_bringup.c`
+**Location**: `nuttx/boards/arm/rp2040/raspberrypi-pico-w/src/rp2040_bringup.c`
 
 ```c
 #include <nuttx/config.h>
@@ -400,17 +400,17 @@ endif
 #ifdef CONFIG_SENSORS_ICM42688
 #include <nuttx/i2c/i2c_master.h>
 #include <nuttx/sensors/icm42688.h>
-#include "rp2040_i2c.h"  /* 板级 I2C 初始化 */
+#include "rp2040_i2c.h"  /* Board-level I2C initialization */
 #endif
 
 int rp2040_bringup(void)
 {
   int ret = OK;
 
-  /* ... 其他初始化 ... */
+  /* ... other initialization ... */
 
 #ifdef CONFIG_SENSORS_ICM42688
-  /* 初始化 I2C0 总线 */
+  /* Initialize the I2C0 bus */
   struct i2c_master_s *i2c0;
   i2c0 = rp2040_i2cbus_initialize(0);
   if (i2c0 == NULL)
@@ -419,7 +419,7 @@ int rp2040_bringup(void)
     }
   else
     {
-      /* 注册 ICM42688 驱动 */
+      /* Register the ICM42688 driver */
       ret = icm42688_register("/dev/imu0", i2c0, 0x68);
       if (ret < 0)
         {
@@ -436,162 +436,162 @@ int rp2040_bringup(void)
 }
 ```
 
-### 步骤 6: 创建板级配置文件
+### Step 6: Create the Board Configuration
 
-**位置**: `nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs/icm42688/defconfig`
+**Location**: `nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs/icm42688/defconfig`
 
-#### 方法 1: 从现有配置复制并修改（推荐）
+#### Method 1: Copy an existing configuration and modify it (recommended)
 
 ```bash
-# 1. 创建配置目录
+# 1. Create the configuration directory
 mkdir -p nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs/icm42688
 
-# 2. 复制基础配置
+# 2. Copy the base configuration
 cp nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs/nsh/defconfig \
    nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs/icm42688/defconfig
 
-# 3. 编辑配置文件，添加所需配置项
+# 3. Edit the configuration file and add the options you need
 ```
 
-#### 方法 2: 使用 menuconfig 生成配置
+#### Method 2: Generate the configuration with menuconfig
 
 ```bash
-# 1. 创建配置目录
+# 1. Create the configuration directory
 mkdir -p nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs/myconfig
 
-# 2. 加载基础配置
+# 2. Load the base configuration
 cd nuttx
 ./tools/configure.sh raspberrypi-pico-w:nsh
 
-# 3. 使用 menuconfig 修改配置
+# 3. Modify the configuration with menuconfig
 make menuconfig
 
-# 4. 保存为 defconfig
+# 4. Save it as a defconfig
 make savedefconfig
 cp defconfig boards/arm/rp2040/raspberrypi-pico-w/configs/myconfig/defconfig
 ```
 
-#### 配置文件结构说明
+#### Structure of a configuration file
 
-一个完整的 defconfig 文件包含以下部分：
+A complete defconfig file contains the following parts:
 
 ```makefile
 #
-# 配置文件头注释（可选）
+# Header comment (optional)
 # Raspberry Pi Pico W with ICM42688 IMU Configuration
 #
 
 # ============================================
-# 1. 架构和板级配置（必需）
+# 1. Architecture and board (required)
 # ============================================
-CONFIG_ARCH="arm"                    # 架构类型
-CONFIG_ARCH_CHIP="rp2040"           # 芯片型号
-CONFIG_ARCH_BOARD="raspberrypi-pico-w"  # 板级名称
-CONFIG_ARCH_BOARD_COMMON=y          # 使用通用板级代码
-CONFIG_ARCH_BOARD_RASPBERRYPI_PICO_W=y  # 板级标识
+CONFIG_ARCH="arm"                    # Architecture
+CONFIG_ARCH_CHIP="rp2040"           # Chip
+CONFIG_ARCH_BOARD="raspberrypi-pico-w"  # Board name
+CONFIG_ARCH_BOARD_COMMON=y          # Use common board code
+CONFIG_ARCH_BOARD_RASPBERRYPI_PICO_W=y  # Board identifier
 
 # ============================================
-# 2. 系统配置
+# 2. System
 # ============================================
-CONFIG_INIT_ENTRYPOINT="nsh_main"   # 入口点（NSH shell）
-CONFIG_SYSTEM_NSH=y                 # 启用 NSH 系统
-CONFIG_BUILTIN=y                    # 内置应用支持
+CONFIG_INIT_ENTRYPOINT="nsh_main"   # Entry point (NSH shell)
+CONFIG_SYSTEM_NSH=y                 # Enable the NSH system
+CONFIG_BUILTIN=y                    # Built-in application support
 
 # ============================================
-# 3. 串口控制台配置
+# 3. Serial console
 # ============================================
-CONFIG_UART0_SERIAL_CONSOLE=y       # UART0 作为串口控制台
-CONFIG_SYSLOG_CONSOLE=y             # 系统日志输出到控制台
+CONFIG_UART0_SERIAL_CONSOLE=y       # UART0 as the serial console
+CONFIG_SYSLOG_CONSOLE=y             # System log to the console
 
 # ============================================
-# 4. NSH Shell 配置
+# 4. NSH shell
 # ============================================
-CONFIG_NSH_READLINE=y               # 启用 readline 支持
-CONFIG_NSH_BUILTIN_APPS=y           # 内置命令
-CONFIG_NSH_ARCHINIT=y               # 板级初始化
-CONFIG_READLINE_CMD_HISTORY=y       # 命令历史
+CONFIG_NSH_READLINE=y               # Enable readline support
+CONFIG_NSH_BUILTIN_APPS=y           # Built-in commands
+CONFIG_NSH_ARCHINIT=y               # Board initialization
+CONFIG_READLINE_CMD_HISTORY=y       # Command history
 
 # ============================================
-# 5. I2C 总线配置
+# 5. I2C bus
 # ============================================
-CONFIG_I2C=y                        # 启用 I2C 支持
-CONFIG_I2C_DRIVER=y                 # I2C 驱动框架
-CONFIG_RP2040_I2C=y                 # RP2040 I2C 驱动
-CONFIG_RP2040_I2C0=y                # 启用 I2C0
-CONFIG_RP2040_I2C0_SDA_GPIO=16      # I2C0 SDA 引脚（GP16）
-CONFIG_RP2040_I2C0_SCL_GPIO=17      # I2C0 SCL 引脚（GP17）
-CONFIG_RP2040_I2C_DRIVER=y          # I2C 字符设备驱动
+CONFIG_I2C=y                        # Enable I2C support
+CONFIG_I2C_DRIVER=y                 # I2C driver framework
+CONFIG_RP2040_I2C=y                 # RP2040 I2C driver
+CONFIG_RP2040_I2C0=y                # Enable I2C0
+CONFIG_RP2040_I2C0_SDA_GPIO=16      # I2C0 SDA pin (GP16)
+CONFIG_RP2040_I2C0_SCL_GPIO=17      # I2C0 SCL pin (GP17)
+CONFIG_RP2040_I2C_DRIVER=y          # I2C character device driver
 
 # ============================================
-# 6. 传感器驱动配置
+# 6. Sensor drivers
 # ============================================
-CONFIG_SENSORS=y                    # 启用传感器框架
-CONFIG_SENSORS_ICM42688=y           # 启用 ICM42688 驱动
-CONFIG_SENSORS_ICM42688_I2C=y       # 使用 I2C 接口
-CONFIG_SENSORS_ICM42688_I2C_FREQUENCY=400000  # I2C 频率（400kHz）
-CONFIG_SENSORS_ICM42688_ADDR_68=y   # I2C 地址 0x68
+CONFIG_SENSORS=y                    # Enable the sensor framework
+CONFIG_SENSORS_ICM42688=y           # Enable the ICM42688 driver
+CONFIG_SENSORS_ICM42688_I2C=y       # Use the I2C interface
+CONFIG_SENSORS_ICM42688_I2C_FREQUENCY=400000  # I2C frequency (400 kHz)
+CONFIG_SENSORS_ICM42688_ADDR_68=y   # I2C address 0x68
 
 # ============================================
-# 7. 文件系统配置
+# 7. File systems
 # ============================================
-CONFIG_FS_PROCFS=y                  # 启用 procfs
-CONFIG_FS_PROCFS_REGISTER=y         # 注册 procfs
+CONFIG_FS_PROCFS=y                  # Enable procfs
+CONFIG_FS_PROCFS_REGISTER=y         # Register procfs
 
 # ============================================
-# 8. 调试和开发配置
+# 8. Debugging and development
 # ============================================
-CONFIG_DEBUG_FULLOPT=y              # 完整调试选项
-CONFIG_DEBUG_SYMBOLS=y              # 调试符号
-CONFIG_ARCH_STACKDUMP=y             # 堆栈转储
+CONFIG_DEBUG_FULLOPT=y              # Full debug options
+CONFIG_DEBUG_SYMBOLS=y              # Debug symbols
+CONFIG_ARCH_STACKDUMP=y             # Stack dump
 
 # ============================================
-# 9. 其他配置
+# 9. Other
 # ============================================
-CONFIG_LIBC_FLOATINGPOINT=y         # 浮点数打印支持
-CONFIG_RAM_SIZE=270336              # RAM 大小（字节）
-CONFIG_RAM_START=0x20000000        # RAM 起始地址
-CONFIG_BOARD_LOOPSPERMSEC=10450     # 每毫秒循环数
+CONFIG_LIBC_FLOATINGPOINT=y         # Floating-point printing support
+CONFIG_RAM_SIZE=270336              # RAM size (bytes)
+CONFIG_RAM_START=0x20000000        # RAM start address
+CONFIG_BOARD_LOOPSPERMSEC=10450     # Loops per millisecond
 ```
 
-#### 配置项说明
+#### Configuration options explained
 
-**架构相关**:
-- `CONFIG_ARCH`: 架构类型（arm, risc-v, x86 等）
-- `CONFIG_ARCH_CHIP`: 芯片型号（rp2040, stm32 等）
-- `CONFIG_ARCH_BOARD`: 板级名称，必须与目录名匹配
+**Architecture**:
+- `CONFIG_ARCH`: architecture (arm, risc-v, x86, etc.)
+- `CONFIG_ARCH_CHIP`: chip (rp2040, stm32, etc.)
+- `CONFIG_ARCH_BOARD`: board name; must match the directory name
 
-**引脚配置**:
-- `CONFIG_RP2040_I2C0_SDA_GPIO`: I2C0 数据引脚（GPIO 编号）
-- `CONFIG_RP2040_I2C0_SCL_GPIO`: I2C0 时钟引脚（GPIO 编号）
+**Pins**:
+- `CONFIG_RP2040_I2C0_SDA_GPIO`: I2C0 data pin (GPIO number)
+- `CONFIG_RP2040_I2C0_SCL_GPIO`: I2C0 clock pin (GPIO number)
 
-**驱动配置**:
-- `CONFIG_XXX=y`: 启用某个功能（布尔值）
-- `CONFIG_XXX_FREQUENCY=400000`: 设置频率（整数值）
-- `CONFIG_XXX_ADDR_68=y`: 选择 I2C 地址（选择项）
+**Drivers**:
+- `CONFIG_XXX=y`: enable a feature (boolean)
+- `CONFIG_XXX_FREQUENCY=400000`: set a frequency (integer)
+- `CONFIG_XXX_ADDR_68=y`: select an I2C address (choice)
 
-**禁用配置**:
-- `# CONFIG_XXX is not set`: 明确禁用某个选项
+**Disabling options**:
+- `# CONFIG_XXX is not set`: explicitly disables an option
 
-#### 完整示例：icm42688 配置
+#### Full example: the icm42688 configuration
 
 ```makefile
 #
 # Raspberry Pi Pico W with ICM42688 IMU Configuration
 #
 
-# 架构和板级
+# Architecture and board
 CONFIG_ARCH="arm"
 CONFIG_ARCH_CHIP="rp2040"
 CONFIG_ARCH_BOARD="raspberrypi-pico-w"
 CONFIG_ARCH_BOARD_COMMON=y
 CONFIG_ARCH_BOARD_RASPBERRYPI_PICO_W=y
 
-# 系统配置
+# System
 CONFIG_INIT_ENTRYPOINT="nsh_main"
 CONFIG_SYSTEM_NSH=y
 CONFIG_BUILTIN=y
 
-# 串口控制台
+# Serial console
 CONFIG_UART0_SERIAL_CONSOLE=y
 CONFIG_SYSLOG_CONSOLE=y
 
@@ -601,7 +601,7 @@ CONFIG_NSH_BUILTIN_APPS=y
 CONFIG_NSH_ARCHINIT=y
 CONFIG_READLINE_CMD_HISTORY=y
 
-# I2C 配置
+# I2C
 CONFIG_I2C=y
 CONFIG_I2C_DRIVER=y
 CONFIG_RP2040_I2C=y
@@ -610,68 +610,68 @@ CONFIG_RP2040_I2C0_SDA_GPIO=16
 CONFIG_RP2040_I2C0_SCL_GPIO=17
 CONFIG_RP2040_I2C_DRIVER=y
 
-# 传感器配置
+# Sensors
 CONFIG_SENSORS=y
 CONFIG_SENSORS_ICM42688=y
 CONFIG_SENSORS_ICM42688_I2C=y
 CONFIG_SENSORS_ICM42688_I2C_FREQUENCY=400000
 CONFIG_SENSORS_ICM42688_ADDR_68=y
 
-# 文件系统
+# File systems
 CONFIG_FS_PROCFS=y
 CONFIG_FS_PROCFS_REGISTER=y
 
-# 调试
+# Debugging
 CONFIG_DEBUG_FULLOPT=y
 CONFIG_DEBUG_SYMBOLS=y
 
-# 浮点数支持
+# Floating-point support
 CONFIG_LIBC_FLOATINGPOINT=y
 ```
 
-#### 创建自定义配置的步骤
+#### Steps to create a custom configuration
 
-**步骤 1: 创建配置目录**
+**Step 1: Create the configuration directory**
 
 ```bash
 cd nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs
 mkdir my_sensor_config
 ```
 
-**步骤 2: 选择基础配置**
+**Step 2: Pick a base configuration**
 
-根据需求选择基础配置：
-- `nsh`: 基础 NSH shell，最小配置
-- `usbnsh`: USB CDC 串口控制台
-- `nsh-flash`: 支持 Flash 文件系统
-- 或其他已存在的配置
+Choose a base configuration for your needs:
+- `nsh`: basic NSH shell, minimal configuration
+- `usbnsh`: USB CDC serial console
+- `nsh-flash`: flash file system support
+- or any other existing configuration
 
-**步骤 3: 复制并修改**
+**Step 3: Copy and modify**
 
 ```bash
-# 复制基础配置
+# Copy the base configuration
 cp nsh/defconfig my_sensor_config/defconfig
 
-# 编辑配置文件
+# Edit the configuration file
 vim my_sensor_config/defconfig
 ```
 
-**步骤 4: 添加或修改配置项**
+**Step 4: Add or change options**
 
-在配置文件中添加所需的配置项，例如：
+Add the options you need to the configuration file, for example:
 
 ```makefile
-# 添加 SPI 支持
+# Add SPI support
 CONFIG_SPI=y
 CONFIG_RP2040_SPI=y
 CONFIG_RP2040_SPI0=y
 
-# 添加传感器配置
+# Add sensor configuration
 CONFIG_SENSORS=y
 CONFIG_SENSORS_MY_SENSOR=y
 ```
 
-**步骤 5: 使用配置**
+**Step 5: Use the configuration**
 
 ```bash
 cd nuttx
@@ -680,19 +680,19 @@ make olddefconfig
 make -j$(nproc)
 ```
 
-**步骤 6: 验证配置**
+**Step 6: Verify the configuration**
 
 ```bash
-# 查看配置是否生效
+# Check that the option took effect
 grep CONFIG_SENSORS_MY_SENSOR .config
 
-# 检查编译是否成功
+# Check that the build succeeds
 make -j$(nproc)
 ```
 
-### 步骤 7: 创建测试应用
+### Step 7: Create a Test Application
 
-**位置**: `apps/examples/icm42688_test/icm42688_test_main.c`
+**Location**: `apps/examples/icm42688_test/icm42688_test_main.c`
 
 ```c
 #include <nuttx/config.h>
@@ -710,7 +710,7 @@ int main(int argc, FAR char *argv[])
 
   printf("ICM42688 Test\n");
 
-  /* 打开设备 */
+  /* Open the device */
   fd = open("/dev/imu0", O_RDONLY);
   if (fd < 0)
     {
@@ -722,7 +722,7 @@ int main(int argc, FAR char *argv[])
   printf("Sample | Accel (g)                      | Gyro (dps)\n");
   printf("-------+--------------------------------+--------------------------------\n");
 
-  /* 循环读取数据 */
+  /* Read data in a loop */
   for (int i = 0; i < 100; i++)
     {
       ret = read(fd, &data, sizeof(data));
@@ -732,7 +732,7 @@ int main(int argc, FAR char *argv[])
           break;
         }
 
-      /* 转换为物理单位 */
+      /* Convert to physical units */
       float ax = data.accel.x * 0.061f;  /* mg */
       float ay = data.accel.y * 0.061f;
       float az = data.accel.z * 0.061f;
@@ -751,7 +751,7 @@ int main(int argc, FAR char *argv[])
 }
 ```
 
-**应用 Kconfig**: `apps/examples/icm42688_test/Kconfig`
+**Application Kconfig**: `apps/examples/icm42688_test/Kconfig`
 
 ```ini
 config EXAMPLES_ICM42688_TEST
@@ -762,7 +762,7 @@ config EXAMPLES_ICM42688_TEST
 		Enable ICM42688 test application
 ```
 
-**应用 Makefile**: `apps/examples/icm42688_test/Makefile`
+**Application Makefile**: `apps/examples/icm42688_test/Makefile`
 
 ```makefile
 include $(APPDIR)/Make.defs
@@ -777,78 +777,78 @@ MAINSRC = icm42688_test_main.c
 include $(APPDIR)/Application.mk
 ```
 
-### 步骤 8: 集成应用到系统
+### Step 8: Add the Application to the System
 
-**位置**: `apps/examples/Kconfig`
+**Location**: `apps/examples/Kconfig`
 
 ```ini
-# 添加一行
+# Add one line
 source "$(APPDIR)/examples/icm42688_test/Kconfig"
 ```
 
 ---
 
-## ICM42688 实战案例
+## ICM42688 Case Study
 
-### 源码下载
+### Source Code Download
 
-完整的项目源码（包含 ICM42688 驱动、板级配置和测试应用）可通过以下链接下载：
+The complete project source (including the ICM42688 driver, board configuration and test application) can be downloaded here:
 
-**百度网盘**:
-- 链接: https://pan.baidu.com/s/1OKXdKUxcvqKbiVggJ0L71A?pwd=6666
-- 提取码: 6666
+**Baidu Netdisk**:
+- Link: https://pan.baidu.com/s/1OKXdKUxcvqKbiVggJ0L71A?pwd=6666
+- Extraction code: 6666
 
-下载后解压即可获得完整的 NuttX 项目代码，包含：
-- ICM42688 驱动源码 (`nuttx/drivers/sensors/icm42688.c`)
-- 公共头文件 (`nuttx/include/nuttx/sensors/icm42688.h`)
-- 板级配置文件 (`nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs/icm42688/defconfig`)
-- 板级初始化代码 (`nuttx/boards/arm/rp2040/raspberrypi-pico-w/src/rp2040_bringup.c`)
-- 测试应用程序 (`apps/examples/icm42688_test/`)
+Unzip it to get the complete NuttX project code, which includes:
+- ICM42688 driver source (`nuttx/drivers/sensors/icm42688.c`)
+- Public header (`nuttx/include/nuttx/sensors/icm42688.h`)
+- Board configuration (`nuttx/boards/arm/rp2040/raspberrypi-pico-w/configs/icm42688/defconfig`)
+- Board initialization code (`nuttx/boards/arm/rp2040/raspberrypi-pico-w/src/rp2040_bringup.c`)
+- Test application (`apps/examples/icm42688_test/`)
 
-### 硬件连接
+### Wiring
 
-| ICM42688 | Raspberry Pi Pico W | 说明 |
-|----------|---------------------|------|
-| VCC      | Pin 36 (3.3V)       | 电源 |
-| GND      | Pin 38 (GND)        | 地线 |
-| SDA      | Pin 21 (GP16)       | I2C 数据 |
-| SCL      | Pin 22 (GP17)       | I2C 时钟 |
-| SDO/AD0  | Pin 18 (GND)        | 地址选择 (0x68) |
+| ICM42688 | Raspberry Pi Pico W | Notes |
+|----------|---------------------|-------|
+| VCC      | Pin 36 (3.3V)       | Power |
+| GND      | Pin 38 (GND)        | Ground |
+| SDA      | Pin 21 (GP16)       | I2C data |
+| SCL      | Pin 22 (GP17)       | I2C clock |
+| SDO/AD0  | Pin 18 (GND)        | Address select (0x68) |
 
-### 完整编译流程
+### Full Build Flow
 
 ```bash
-# 1. 清理旧配置
+# 1. Clean the old configuration
 cd /home/lxy/Nuttx/nuttx
 make distclean
 
-# 2. 加载 icm42688 配置
+# 2. Load the icm42688 configuration
 ./tools/configure.sh raspberrypi-pico-w:icm42688
 
-# 3. 更新配置依赖
+# 3. Update configuration dependencies
 make olddefconfig
 
-# 4. 编译
+# 4. Build
 make -j$(nproc)
 
-# 5. 烧录
+# 5. Flash
 sudo picotool load -f nuttx.uf2
 sudo picotool reboot
 
-# 6. 连接串口（UART0）
+# 6. Connect to the serial port (UART0)
 sudo minicom -D /dev/ttyUSB0 -b 115200
 
-# 7. 测试
+# 7. Test
 nsh> ls /dev
 nsh> icm42688_test
 ```
 
-### 关键代码片段
+### Key Code Snippets
 
-#### I2C 读写操作
+#### I2C read and write
 
 ```c
-/* I2C 读寄存器（可读取多个连续寄存器） */
+/* I2C register read (can read several consecutive registers) */
 static int icm_read(FAR struct icm42688_dev_s *priv,
                     uint8_t regaddr,
                     FAR uint8_t *buf,
@@ -857,7 +857,7 @@ static int icm_read(FAR struct icm42688_dev_s *priv,
   struct i2c_msg_s msg[2] =
     {
       {
-        .frequency = priv->freq,    /* 使用私有数据中的频率 */
+        .frequency = priv->freq,    /* Use the frequency from the private data */
         .addr      = priv->addr,
         .flags     = 0,
         .buffer    = &regaddr,
@@ -872,11 +872,11 @@ static int icm_read(FAR struct icm42688_dev_s *priv,
       }
     };
 
-  /* 注意: 使用 I2C_TRANSFER 宏，不是 i2c_transfer 函数 */
+  /* Note: use the I2C_TRANSFER macro, not an i2c_transfer function */
   return I2C_TRANSFER(priv->i2c, msg, 2);
 }
 
-/* I2C 写单个寄存器 */
+/* I2C write of a single register */
 static int icm_write8(FAR struct icm42688_dev_s *priv,
                       uint8_t regaddr,
                       uint8_t regval)
@@ -894,7 +894,7 @@ static int icm_write8(FAR struct icm42688_dev_s *priv,
   return I2C_TRANSFER(priv->i2c, &msg, 1);
 }
 
-/* I2C 读单个寄存器 */
+/* I2C read of a single register */
 static int icm_read8(FAR struct icm42688_dev_s *priv,
                      uint8_t regaddr,
                      uint8_t *regval)
@@ -903,19 +903,19 @@ static int icm_read8(FAR struct icm42688_dev_s *priv,
 }
 ```
 
-**关键点**:
+**Key points**:
 
-1. **频率配置**: 使用 `priv->freq` 而不是编译时常量，支持运行时配置
-2. **连续读取**: `icm_read()` 支持读取多个连续寄存器，用于批量读取数据
-3. **辅助函数**: `icm_read8()` 和 `icm_write8()` 简化单字节操作
-4. **I2C_TRANSFER 宏**: 必须使用宏而不是函数，这是 NuttX I2C 框架的要求
+1. **Frequency**: use `priv->freq` rather than a compile-time constant, so it can be configured at runtime
+2. **Burst reads**: `icm_read()` can read several consecutive registers, for reading data in bulk
+3. **Helpers**: `icm_read8()` and `icm_write8()` simplify single-byte operations
+4. **The I2C_TRANSFER macro**: you must use the macro rather than a function; the NuttX I2C framework requires it
 
-#### 设备初始化
+#### Device initialization
 
-实际驱动中，初始化通常分为多个步骤：
+In a real driver, initialization is usually split into several steps:
 
 ```c
-/* 1. 检查设备 ID */
+/* 1. Check the device ID */
 static int icm_check_id(FAR struct icm42688_dev_s *priv)
 {
   uint8_t v = 0;
@@ -936,7 +936,7 @@ static int icm_check_id(FAR struct icm42688_dev_s *priv)
   return OK;
 }
 
-/* 2. 软复位 */
+/* 2. Soft reset */
 static int icm_soft_reset(FAR struct icm42688_dev_s *priv)
 {
   int ret = icm_write8(priv, ICM_REG_DEVICE_CONFIG, 0x01);
@@ -945,16 +945,16 @@ static int icm_soft_reset(FAR struct icm42688_dev_s *priv)
       return ret;
     }
 
-  up_mdelay(2);  /* 等待复位完成 */
+  up_mdelay(2);  /* Wait for the reset to complete */
   return OK;
 }
 
-/* 3. 配置默认参数 */
+/* 3. Apply default settings */
 static int icm_config_default(FAR struct icm42688_dev_s *priv)
 {
   int ret;
 
-  /* 启用加速度计、陀螺仪和温度传感器 */
+  /* Enable the accelerometer, gyroscope and temperature sensor */
   uint8_t pwr = ICM_TO_FLD(ICM_PWR_MGMT0_ACCEL_MODE_SHIFT,
                            ICM_PWR_MGMT0_ACCEL_MODE_WIDTH, 3) |
                 ICM_TO_FLD(ICM_PWR_MGMT0_GYRO_MODE_SHIFT,
@@ -968,7 +968,7 @@ static int icm_config_default(FAR struct icm42688_dev_s *priv)
 
   up_mdelay(1);
 
-  /* 配置陀螺仪：±2000dps, 1kHz */
+  /* Configure the gyroscope: ±2000dps, 1kHz */
   uint8_t gcfg0 = ICM_TO_FLD(ICM_GYRO_FS_SEL_SHIFT, 3, 0) |
                   ICM_TO_FLD(ICM_GYRO_ODR_SHIFT, 5, ICM_ODR_1KHZ);
   ret = icm_write8(priv, ICM_REG_GYRO_CONFIG0, gcfg0);
@@ -977,7 +977,7 @@ static int icm_config_default(FAR struct icm42688_dev_s *priv)
       return ret;
     }
 
-  /* 配置加速度计：±16g, 1kHz */
+  /* Configure the accelerometer: ±16g, 1kHz */
   uint8_t acfg0 = ICM_TO_FLD(ICM_ACCEL_FS_SEL_SHIFT, 3, 0) |
                   ICM_TO_FLD(ICM_ACCEL_ODR_SHIFT, 5, ICM_ODR_1KHZ);
   ret = icm_write8(priv, ICM_REG_ACCEL_CONFIG0, acfg0);
@@ -991,7 +991,7 @@ static int icm_config_default(FAR struct icm42688_dev_s *priv)
   return OK;
 }
 
-/* 4. open 函数中的初始化流程 */
+/* 4. Initialization sequence in open() */
 static int icm_open(FAR struct file *filep)
 {
   FAR struct inode *inode = filep->f_inode;
@@ -1000,21 +1000,21 @@ static int icm_open(FAR struct file *filep)
 
   nxmutex_lock(&priv->lock);
 
-  /* 检查设备 ID */
+  /* Check the device ID */
   ret = icm_check_id(priv);
   if (ret < 0)
     {
       goto out;
     }
 
-  /* 软复位 */
+  /* Soft reset */
   ret = icm_soft_reset(priv);
   if (ret < 0)
     {
       goto out;
     }
 
-  /* 配置默认参数 */
+  /* Apply default settings */
   ret = icm_config_default(priv);
   if (ret < 0)
     {
@@ -1027,38 +1027,38 @@ out:
 }
 ```
 
-**重要说明**:
+**Important notes**:
 
-1. **延迟初始化**: 硬件初始化在 `open()` 函数中进行，而不是注册时。这样可以：
-   - 减少启动时间
-   - 避免不必要的功耗
-   - 支持多次打开/关闭设备
+1. **Deferred initialization**: the hardware is initialized in `open()`, not at registration. This:
+   - shortens boot time
+   - avoids unnecessary power consumption
+   - supports opening and closing the device multiple times
 
-2. **位域操作**: 实际代码使用 `ICM_TO_FLD` 宏来配置寄存器位域，这是处理复杂寄存器配置的标准方法：
+2. **Bit-field operations**: the real code uses the `ICM_TO_FLD` macro to set register bit fields, the standard way to handle complex register configuration:
    ```c
    #define ICM_TO_FLD(shift, width, val) (((val) & ICM_MASK(width)) << (shift))
    ```
 
-3. **互斥保护**: `open()` 函数中使用互斥锁保护初始化过程，确保线程安全。
+3. **Mutual exclusion**: `open()` protects the initialization with a mutex to keep it thread-safe.
 
-#### 数据读取实现
+#### Reading data
 
 ```c
-/* 读取加速度计和陀螺仪数据 */
+/* Read accelerometer and gyroscope data */
 static int icm_read_ag(FAR struct icm42688_dev_s *priv,
                        FAR struct icm42688_ag_s *out)
 {
-  uint8_t buf[12];  /* 6个轴 × 2字节 = 12字节 */
+  uint8_t buf[12];  /* 6 axes × 2 bytes = 12 bytes */
   int ret;
 
-  /* 连续读取12字节（从加速度X高字节开始） */
+  /* Read 12 consecutive bytes (starting at the accel X high byte) */
   ret = icm_read(priv, ICM_REG_ACCEL_DATA_X1, buf, sizeof(buf));
   if (ret < 0)
     {
       return ret;
     }
 
-  /* ICM42688 使用大端序（高字节在前） */
+  /* The ICM42688 is big-endian (high byte first) */
   out->accel.x = (int16_t)((buf[0] << 8) | buf[1]);
   out->accel.y = (int16_t)((buf[2] << 8) | buf[3]);
   out->accel.z = (int16_t)((buf[4] << 8) | buf[5]);
@@ -1069,13 +1069,13 @@ static int icm_read_ag(FAR struct icm42688_dev_s *priv,
   return OK;
 }
 
-/* 文件读操作 */
+/* File read operation */
 static ssize_t icm_readf(FAR struct file *filep, FAR char *buffer, size_t len)
 {
   FAR struct inode *inode = filep->f_inode;
   FAR struct icm42688_dev_s *priv = inode->i_private;
 
-  /* 检查缓冲区大小 */
+  /* Check the buffer size */
   if (len < sizeof(struct icm42688_ag_s))
     {
       snerr("Buffer too small, need %zu bytes\n",
@@ -1083,7 +1083,7 @@ static ssize_t icm_readf(FAR struct file *filep, FAR char *buffer, size_t len)
       return -EINVAL;
     }
 
-  /* 互斥保护 */
+  /* Mutual exclusion */
   nxmutex_lock(&priv->lock);
   int ret = icm_read_ag(priv, (FAR struct icm42688_ag_s *)buffer);
   nxmutex_unlock(&priv->lock);
@@ -1093,48 +1093,48 @@ static ssize_t icm_readf(FAR struct file *filep, FAR char *buffer, size_t len)
       return ret;
     }
 
-  /* 返回实际读取的字节数 */
+  /* Return the number of bytes actually read */
   return sizeof(struct icm42688_ag_s);
 }
 ```
 
-**关键点**:
+**Key points**:
 
-1. **批量读取**: 一次性读取12字节比分别读取6次效率更高
-2. **字节序处理**: ICM42688 使用大端序，需要正确组合高低字节
-3. **缓冲区检查**: 确保调用者提供的缓冲区足够大
-4. **返回值**: 返回实际读取的字节数，而不是请求的长度
+1. **Burst reads**: reading 12 bytes at once is more efficient than 6 separate reads
+2. **Byte order**: the ICM42688 is big-endian, so combine the high and low bytes correctly
+3. **Buffer check**: make sure the caller's buffer is large enough
+4. **Return value**: return the number of bytes actually read, not the requested length
 
 ---
 
-## 常见问题排查
+## Troubleshooting
 
-### 问题 1: 编译时找不到头文件
+### Problem 1: Header not found at compile time
 
-**错误信息**:
+**Error message**:
 ```
 fatal error: nuttx/sensors/icm42688.h: No such file or directory
 ```
 
-**原因**: 头文件路径错误
+**Cause**: wrong header path
 
-**解决方案**:
-- 检查头文件位置: `include/nuttx/sensors/icm42688.h`
-- 板级代码使用相对路径: `#include "rp2040_i2c.h"`
-- 驱动代码使用绝对路径: `#include <nuttx/sensors/icm42688.h>`
+**Solution**:
+- Check the header location: `include/nuttx/sensors/icm42688.h`
+- Board code uses a relative include: `#include "rp2040_i2c.h"`
+- Driver code uses an absolute include: `#include <nuttx/sensors/icm42688.h>`
 
-### 问题 2: 链接时未定义引用
+### Problem 2: Undefined reference at link time
 
-**错误信息**:
+**Error message**:
 ```
 undefined reference to `i2c_transfer'
 ```
 
-**原因**: 使用了错误的 API 或配置缺失
+**Cause**: the wrong API was used, or configuration is missing
 
-**解决方案**:
-1. **I2C 传输**: 使用 `I2C_TRANSFER()` 宏，不是 `i2c_transfer()` 函数
-2. **启用 I2C 驱动栈**:
+**Solution**:
+1. **I2C transfers**: use the `I2C_TRANSFER()` macro, not an `i2c_transfer()` function
+2. **Enable the I2C driver stack**:
    ```makefile
    CONFIG_I2C=y
    CONFIG_I2C_DRIVER=y
@@ -1142,93 +1142,93 @@ undefined reference to `i2c_transfer'
    CONFIG_RP2040_I2C0=y
    ```
 
-### 问题 3: 设备节点不存在
+### Problem 3: Device node missing
 
-**现象**: `ls /dev` 看不到 `imu0`
+**Symptom**: `ls /dev` doesn't show `imu0`
 
-**排查步骤**:
-1. 检查配置是否启用:
+**Steps**:
+1. Check that the option is enabled:
    ```bash
    grep CONFIG_SENSORS_ICM42688 .config
    ```
-2. 检查编译日志是否包含 `icm42688.c`
-3. 检查板级初始化代码是否正确
-4. 查看系统日志:
+2. Check that the build log includes `icm42688.c`
+3. Check that the board initialization code is correct
+4. Read the system log:
    ```bash
    nsh> dmesg
    ```
 
-### 问题 4: 浮点数显示为 *float*
+### Problem 4: Floats print as *float*
 
-**现象**: `printf("%f", value)` 显示 `*float*`
+**Symptom**: `printf("%f", value)` prints `*float*`
 
-**原因**: 未启用浮点数打印支持
+**Cause**: floating-point printing support is not enabled
 
-**解决方案**:
+**Solution**:
 ```makefile
 CONFIG_LIBC_FLOATINGPOINT=y
 ```
 
-**代价**: Flash 占用增加约 4 KB
+**Cost**: about 4 KB more flash
 
-### 问题 5: I2C 通信失败
+### Problem 5: I2C communication fails
 
-**错误代码**: `read()` 返回 `-1`，`errno = 19` (ENODEV)
+**Error**: `read()` returns `-1` with `errno = 19` (ENODEV)
 
-**排查步骤**:
-1. **检查硬件连接**:
-   - SDA/SCL 是否交叉连接
-   - 上拉电阻是否存在（通常模块内置）
-   - 电源和地线是否正确
-2. **检查 I2C 地址**:
+**Steps**:
+1. **Check the wiring**:
+   - Are SDA/SCL swapped?
+   - Are pull-up resistors present? (usually built into the module)
+   - Are power and ground correct?
+2. **Check the I2C address**:
    ```c
-   // SDO/AD0 接地 → 0x68
-   // SDO/AD0 悬空 → 0x69
+   // SDO/AD0 to GND → 0x68
+   // SDO/AD0 floating → 0x69
    ```
-3. **检查 GPIO 配置**:
+3. **Check the GPIO configuration**:
    ```makefile
    CONFIG_RP2040_I2C0_SDA_GPIO=16  # GP16
    CONFIG_RP2040_I2C0_SCL_GPIO=17  # GP17
    ```
-4. **添加调试日志**:
+4. **Add debug logging**:
    ```c
    syslog(LOG_INFO, "I2C read: addr=0x%02x, reg=0x%02x, ret=%d\n",
           priv->addr, regaddr, ret);
    ```
 
-### 问题 6: 烧录后串口识别不出来
+### Problem 6: Serial port not detected after flashing
 
-**现象**: 找不到 `/dev/ttyACM*`
+**Symptom**: no `/dev/ttyACM*`
 
-**原因**: 串口设备路径不正确或驱动未加载
+**Cause**: wrong serial device path, or the driver isn't loaded
 
-**解决方案**: 检查串口设备路径
+**Solution**: check the serial device path
 ```bash
-# 查看可用串口设备
+# List available serial devices
 ls /dev/ttyUSB* /dev/ttyACM*
-# 根据实际设备选择正确的串口路径
+# Pick the correct path for your actual device
 ```
 
 ---
 
-## 最佳实践
+## Best Practices
 
-### 1. 代码组织
+### 1. Code Organization
 
 ```
-推荐:
-drivers/sensors/icm42688.c          # 驱动实现
-include/nuttx/sensors/icm42688.h    # 公共 API
-apps/examples/icm42688_test/        # 测试应用
+Recommended:
+drivers/sensors/icm42688.c          # Driver implementation
+include/nuttx/sensors/icm42688.h    # Public API
+apps/examples/icm42688_test/        # Test application
 
-不推荐:
-boards/.../src/icm42688.c           # 驱动不应放在板级目录
+Not recommended:
+boards/.../src/icm42688.c           # Drivers don't belong in the board directory
 ```
 
-### 2. 错误处理
+### 2. Error Handling
 
 ```c
-推荐: 详细的错误日志
+Recommended: detailed error logs
 ret = icm_read(priv, reg, &val, 1);
 if (ret < 0)
   {
@@ -1236,14 +1236,14 @@ if (ret < 0)
     return ret;
   }
 
-不推荐: 忽略错误
-icm_read(priv, reg, &val, 1);  /* 没有检查返回值 */
+Not recommended: ignoring errors
+icm_read(priv, reg, &val, 1);  /* Return value not checked */
 ```
 
-### 3. 资源管理
+### 3. Resource Management
 
 ```c
-推荐: 完整的资源释放
+Recommended: release every resource
 int icm42688_register(...)
 {
   priv = kmm_zalloc(...);
@@ -1257,7 +1257,7 @@ int icm42688_register(...)
   ret = register_driver(...);
   if (ret < 0)
     {
-      goto errout_with_mutex;  /* 正确清理 */
+      goto errout_with_mutex;  /* Clean up properly */
     }
 
   return OK;
@@ -1268,23 +1268,23 @@ errout_with_mutex:
   return ret;
 }
 
-不推荐: 资源泄漏
+Not recommended: leaking resources
 int icm42688_register(...)
 {
   priv = kmm_zalloc(...);
   ret = register_driver(...);
   if (ret < 0)
     {
-      return ret;  /* 忘记释放 priv */
+      return ret;  /* Forgot to free priv */
     }
   return OK;
 }
 ```
 
-### 4. 互斥保护
+### 4. Mutual Exclusion
 
 ```c
-推荐: 保护共享资源
+Recommended: protect shared resources
 static ssize_t icm_read(...)
 {
   nxmutex_lock(&priv->lock);
@@ -1295,98 +1295,98 @@ static ssize_t icm_read(...)
   return ret;
 }
 
-不推荐: 无保护（多线程不安全）
+Not recommended: no protection (not thread-safe)
 static ssize_t icm_read(...)
 {
   return icm_read_sensor(priv, buffer, buflen);
 }
 ```
 
-### 5. 配置文件管理
+### 5. Managing Configuration Files
 
 ```bash
-推荐: 使用 defconfig
-# 保存当前配置为 defconfig
+Recommended: use defconfig
+# Save the current configuration as a defconfig
 make savedefconfig
 cp defconfig boards/arm/rp2040/raspberrypi-pico-w/configs/myconfig/
 
-# 加载配置
+# Load the configuration
 ./tools/configure.sh raspberrypi-pico-w:myconfig
 
-不推荐: 直接修改 .config
-# .config 是生成的文件，不应手动编辑（除非临时测试）
+Not recommended: editing .config directly
+# .config is a generated file; don't edit it by hand (except for quick tests)
 ```
 
-### 6. 调试技巧
+### 6. Debugging Tips
 
 ```c
-/* 1. 使用 syslog 而不是 printf */
+/* 1. Use syslog instead of printf */
 #include <syslog.h>
 
 syslog(LOG_INFO, "ICM42688: Device initialized\n");
 syslog(LOG_ERR, "ICM42688: Init failed: %d\n", ret);
 
-/* 2. 添加条件编译的调试代码 */
+/* 2. Add conditionally compiled debug code */
 #ifdef CONFIG_DEBUG_SENSORS_INFO
   sninfo("Read reg 0x%02x: 0x%02x\n", reg, val);
 #endif
 
-/* 3. 在 NSH 中查看日志 */
+/* 3. Read the log in NSH */
 nsh> dmesg
 ```
 
-### 7. 版本控制
+### 7. Version Control
 
 ```bash
-推荐: 仅提交必要文件
+Recommended: commit only the files you need
 git add nuttx/drivers/sensors/icm42688.c
 git add nuttx/include/nuttx/sensors/icm42688.h
 git add nuttx/drivers/sensors/Kconfig
 git add nuttx/drivers/sensors/Make.defs
 git add apps/examples/icm42688_test/
 
-不推荐: 提交生成的文件
-git add .config              # 生成的配置
-git add nuttx.bin            # 编译产物
-git add staging/             # 临时文件
+Not recommended: committing generated files
+git add .config              # Generated configuration
+git add nuttx.bin            # Build output
+git add staging/             # Temporary files
 ```
 
 ---
 
-## 快速参考
+## Quick Reference
 
-### 常用命令
+### Common Commands
 
 ```bash
-# 配置
+# Configure
 ./tools/configure.sh <board>:<config>
 make menuconfig
 make olddefconfig
 make savedefconfig
 
-# 编译
+# Build
 make -j$(nproc)
 make clean
 make distclean
 
-# 查看配置
+# Inspect the configuration
 grep <CONFIG_NAME> .config
 grep -r "config <NAME>" .
 
-# 烧录（RP2040）
+# Flash (RP2040)
 sudo picotool load -f nuttx.uf2
 sudo picotool reboot
 
-# 串口连接（UART0）
+# Serial connection (UART0)
 sudo minicom -D /dev/ttyUSB0 -b 115200
 sudo screen /dev/ttyUSB0 115200
 sudo picocom -b 115200 /dev/ttyUSB0
 ```
 
-### 重要配置项
+### Important Options
 
 ```makefile
-# 架构
+# Architecture
 CONFIG_ARCH="arm"
 CONFIG_ARCH_CHIP="rp2040"
 CONFIG_ARCH_BOARD="raspberrypi-pico-w"
@@ -1399,312 +1399,312 @@ CONFIG_RP2040_I2C0=y
 CONFIG_RP2040_I2C0_SDA_GPIO=16
 CONFIG_RP2040_I2C0_SCL_GPIO=17
 
-# UART0 串口控制台
+# UART0 serial console
 CONFIG_UART0_SERIAL_CONSOLE=y
 
-# 调试
+# Debugging
 CONFIG_DEBUG_FEATURES=y
 CONFIG_DEBUG_SENSORS=y
 CONFIG_DEBUG_SENSORS_INFO=y
 
-# 浮点数
+# Floating point
 CONFIG_LIBC_FLOATINGPOINT=y
 ```
 
-### 关键 API
+### Key APIs
 
-| API | 说明 | 头文件 |
-|-----|------|--------|
-| `register_driver()` | 注册字符设备 | `<nuttx/fs/fs.h>` |
-| `I2C_TRANSFER()` | I2C 传输（宏） | `<nuttx/i2c/i2c_master.h>` |
-| `SPI_EXCHANGE()` | SPI 传输（宏） | `<nuttx/spi/spi.h>` |
-| `nxmutex_init/lock/unlock()` | 互斥锁 | `<nuttx/mutex.h>` |
-| `kmm_zalloc/free()` | 内核内存分配 | `<nuttx/kmalloc.h>` |
-| `up_mdelay()` | 毫秒延时 | `<nuttx/arch.h>` |
-| `syslog()` | 系统日志 | `<syslog.h>` |
-
----
-
-## 学习资源
-
-### 官方文档
-- **NuttX 主页**: https://nuttx.apache.org/
-- **文档**: https://nuttx.apache.org/docs/latest/
-- **源码**: https://github.com/apache/nuttx
-
-### 项目源码下载
-
-**ICM42688 驱动移植完整项目源码**（百度网盘）:
-- 链接: https://pan.baidu.com/s/1OKXdKUxcvqKbiVggJ0L71A?pwd=6666
-- 提取码: 6666
-
-该源码包含：
-- 完整的 ICM42688 驱动实现
-- Raspberry Pi Pico W 板级配置
-- 测试应用程序
-- 编译好的固件文件
-
-### 参考驱动（nuttx/drivers/sensors/）
-- `mpu60x0.c` - MPU6050/6500 IMU（类似 ICM42688）
-- `bmp280.c` - 气压传感器（I2C/SPI）
-- `lsm6dsl.c` - 6 轴 IMU（完整的 IOCTL 实现）
-
-### 板级参考（nuttx/boards/）
-- `arm/rp2040/raspberrypi-pico-w/` - Pico W 板级代码
-- `arm/stm32/nucleo-f4x1re/` - STM32 参考实现
+| API | Description | Header |
+|-----|-------------|--------|
+| `register_driver()` | Register a character device | `<nuttx/fs/fs.h>` |
+| `I2C_TRANSFER()` | I2C transfer (macro) | `<nuttx/i2c/i2c_master.h>` |
+| `SPI_EXCHANGE()` | SPI transfer (macro) | `<nuttx/spi/spi.h>` |
+| `nxmutex_init/lock/unlock()` | Mutex | `<nuttx/mutex.h>` |
+| `kmm_zalloc/free()` | Kernel memory allocation | `<nuttx/kmalloc.h>` |
+| `up_mdelay()` | Millisecond delay | `<nuttx/arch.h>` |
+| `syslog()` | System log | `<syslog.h>` |
 
 ---
 
-## 总结
+## Learning Resources
 
-驱动移植的**核心流程**:
+### Official Documentation
+- **NuttX home page**: https://nuttx.apache.org/
+- **Documentation**: https://nuttx.apache.org/docs/latest/
+- **Source code**: https://github.com/apache/nuttx
 
-1. **创建驱动源文件** (`drivers/sensors/xxx.c`)
-2. **创建公共头文件** (`include/nuttx/sensors/xxx.h`)
-3. **集成 Kconfig** (`drivers/sensors/Kconfig`)
-4. **集成 Makefile** (`drivers/sensors/Make.defs`)
-5. **板级初始化** (`boards/.../src/xxx_bringup.c`)
-6. **创建配置文件** (`boards/.../configs/xxx/defconfig`)
-7. **创建测试应用** (`apps/examples/xxx_test/`)
-8. **编译、烧录、测试**
+### Project Source Download
 
-**关键原则**:
+**Complete ICM42688 driver porting project** (Baidu Netdisk):
+- Link: https://pan.baidu.com/s/1OKXdKUxcvqKbiVggJ0L71A?pwd=6666
+- Extraction code: 6666
 
-- **参考现有驱动**: 不要从零开始，找一个类似的驱动作为模板
-- **增量开发**: 先实现最小功能（WHO_AM_I），再逐步完善
-- **及时测试**: 每完成一个步骤就编译测试，不要等到全部完成
-- **详细日志**: 添加充足的调试信息，方便排查问题
-- **线程安全**: 使用互斥锁保护共享资源
-- **资源管理**: 确保错误路径下正确释放资源
+The source includes:
+- The complete ICM42688 driver implementation
+- Raspberry Pi Pico W board configuration
+- Test application
+- Prebuilt firmware files
+
+### Reference Drivers (nuttx/drivers/sensors/)
+- `mpu60x0.c` - MPU6050/6500 IMU (similar to the ICM42688)
+- `bmp280.c` - barometric pressure sensor (I2C/SPI)
+- `lsm6dsl.c` - 6-axis IMU (full IOCTL implementation)
+
+### Board References (nuttx/boards/)
+- `arm/rp2040/raspberrypi-pico-w/` - Pico W board code
+- `arm/stm32/nucleo-f4x1re/` - STM32 reference implementation
 
 ---
 
-## 新手入门指南
+## Summary
 
-### 1. 如何选择合适的参考驱动
+The **core workflow** of driver porting:
 
-选择合适的参考驱动可以大大减少开发时间。建议按以下优先级选择：
+1. **Create the driver source file** (`drivers/sensors/xxx.c`)
+2. **Create the public header** (`include/nuttx/sensors/xxx.h`)
+3. **Integrate with Kconfig** (`drivers/sensors/Kconfig`)
+4. **Integrate with the Makefile** (`drivers/sensors/Make.defs`)
+5. **Board initialization** (`boards/.../src/xxx_bringup.c`)
+6. **Create the configuration** (`boards/.../configs/xxx/defconfig`)
+7. **Create a test application** (`apps/examples/xxx_test/`)
+8. **Build, flash and test**
 
-**优先级 1: 相同传感器类型**
-- 如果移植 IMU，优先参考其他 IMU 驱动（如 `mpu60x0.c`, `lsm6dsl.c`）
-- 如果移植气压传感器，参考 `bmp280.c`
-- 相同类型的传感器通常有相似的寄存器结构和初始化流程
+**Key principles**:
 
-**优先级 2: 相同通信接口**
-- I2C 传感器参考其他 I2C 驱动
-- SPI 传感器参考其他 SPI 驱动
-- 通信协议相似，代码结构可以复用
+- **Start from an existing driver**: don't write from scratch; use a similar driver as a template
+- **Develop incrementally**: get the minimum working first (WHO_AM_I), then build up
+- **Test early**: build and test after each step instead of waiting until the end
+- **Log generously**: add enough debug output to make problems easy to track down
+- **Thread safety**: protect shared resources with mutexes
+- **Resource management**: release resources correctly on error paths
 
-**优先级 3: 相同芯片系列**
-- 同一厂商的传感器通常有相似的寄存器设计
-- 例如：InvenSense 的 MPU60x0 和 ICM42688 有相似之处
+---
 
-**查找参考驱动的方法**:
+## Getting Started for Beginners
+
+### 1. Choosing a Reference Driver
+
+A good reference driver saves a lot of development time. Choose in this order of priority:
+
+**Priority 1: Same sensor type**
+- For an IMU, start from other IMU drivers (e.g. `mpu60x0.c`, `lsm6dsl.c`)
+- For a pressure sensor, start from `bmp280.c`
+- Sensors of the same type usually have similar register layouts and initialization sequences
+
+**Priority 2: Same bus interface**
+- For an I2C sensor, look at other I2C drivers
+- For an SPI sensor, look at other SPI drivers
+- The protocols are similar, so the code structure can be reused
+
+**Priority 3: Same chip family**
+- Sensors from the same vendor usually have similar register designs
+- For example, InvenSense's MPU60x0 and ICM42688 have a lot in common
+
+**How to find a reference driver**:
 
 ```bash
-# 1. 浏览传感器驱动目录
+# 1. Browse the sensor driver directory
 ls nuttx/drivers/sensors/
 
-# 2. 搜索相似的传感器名称
+# 2. Search for similar sensor names
 grep -r "MPU\|LSM\|BMP" nuttx/drivers/sensors/
 
-# 3. 查看驱动的 Kconfig 了解功能
+# 3. Read the driver's Kconfig to see what it supports
 grep -A 10 "config SENSORS" nuttx/drivers/sensors/Kconfig
 ```
 
-**参考驱动的选择建议**:
+**Suggested reference drivers**:
 
-| 传感器类型 | 推荐参考驱动 | 原因 |
-|-----------|------------|------|
-| 6轴 IMU (I2C) | `mpu60x0.c` | 结构简单，注释清晰 |
-| 6轴 IMU (SPI) | `lsm6dsl.c` | 支持 SPI，功能完整 |
-| 气压传感器 | `bmp280.c` | I2C/SPI 双接口 |
-| 磁力计 | `qmc5883l.c` | I2C 接口，代码简洁 |
+| Sensor type | Suggested reference | Why |
+|-------------|---------------------|-----|
+| 6-axis IMU (I2C) | `mpu60x0.c` | Simple structure, clear comments |
+| 6-axis IMU (SPI) | `lsm6dsl.c` | SPI support, full feature set |
+| Pressure sensor | `bmp280.c` | Both I2C and SPI |
+| Magnetometer | `qmc5883l.c` | I2C, concise code |
 
-### 2. 如何理解传感器数据手册
+### 2. Reading a Sensor Datasheet
 
-数据手册是驱动开发的重要参考，需要关注以下内容：
+The datasheet is your main reference for driver development. Focus on:
 
-**必需信息**:
-1. **通信接口**: I2C 地址、SPI 模式、时序要求
-2. **寄存器映射**: 重要寄存器的地址和位域定义
-3. **初始化序列**: 上电、复位、配置的步骤
-4. **数据格式**: 数据寄存器的字节序、分辨率、量程
+**Must-have information**:
+1. **Bus interface**: I2C address, SPI mode, timing requirements
+2. **Register map**: addresses and bit-field definitions of the important registers
+3. **Initialization sequence**: power-up, reset and configuration steps
+4. **Data format**: byte order, resolution and range of the data registers
 
-**关键寄存器识别**:
+**Identifying the key registers**:
 
 ```c
-/* 1. WHO_AM_I 寄存器（设备识别）*/
+/* 1. WHO_AM_I register (device identification) */
 #define REG_WHO_AM_I    0x75
 #define WHOAMI_VALUE    0x47
 
-/* 2. 控制寄存器（配置量程、采样率）*/
+/* 2. Control registers (range, sample rate) */
 #define REG_ACCEL_CONFIG  0x50
 #define REG_GYRO_CONFIG   0x4F
 
-/* 3. 电源管理寄存器（启用/禁用传感器）*/
+/* 3. Power management register (enable/disable sensors) */
 #define REG_PWR_MGMT      0x4E
 
-/* 4. 数据寄存器（读取传感器数据）*/
+/* 4. Data registers (read sensor data) */
 #define REG_ACCEL_DATA_X  0x1F
 #define REG_GYRO_DATA_X   0x25
 ```
 
-**数据手册阅读顺序**:
-1. 先看 Overview 了解基本功能
-2. 查看 Electrical Characteristics 了解电气参数
-3. 重点阅读 Register Map 章节
-4. 查看 Application Notes 了解典型应用
+**Order for reading a datasheet**:
+1. Start with the Overview to understand the basic features
+2. Look at Electrical Characteristics for the electrical parameters
+3. Focus on the Register Map chapter
+4. Read the Application Notes for typical usage
 
-### 3. 驱动开发调试技巧
+### 3. Debugging Tips for Driver Development
 
-**添加调试日志**:
+**Add debug logging**:
 
 ```c
 #include <debug.h>
 
-/* 错误日志（始终编译）*/
+/* Error log (always compiled in) */
 snerr("ERROR: Failed to read register 0x%02x: %d\n", reg, ret);
 
-/* 信息日志（调试时启用）*/
+/* Info log (enabled when debugging) */
 sninfo("ICM42688: Reading register 0x%02x\n", reg);
 
-/* 详细日志（详细调试时启用）*/
+/* Verbose log (enabled for detailed debugging) */
 #ifdef CONFIG_DEBUG_SENSORS_INFO
   sninfo("ICM42688: Register 0x%02x = 0x%02x\n", reg, value);
 #endif
 ```
 
-**启用调试选项**:
+**Enable debug options**:
 
-在 defconfig 中添加：
+Add to the defconfig:
 ```makefile
 CONFIG_DEBUG_FEATURES=y
 CONFIG_DEBUG_SENSORS=y
 CONFIG_DEBUG_SENSORS_INFO=y
 ```
 
-**使用 syslog 查看日志**:
+**Read the log with syslog**:
 
 ```bash
-# 在 NSH shell 中
+# In the NSH shell
 nsh> dmesg
-# 或
+# or
 nsh> cat /proc/syslog
 ```
 
-**编译时调试**:
+**Build-time debugging**:
 
 ```bash
-# 1. 启用调试符号
+# 1. Enable debug symbols
 CONFIG_DEBUG_SYMBOLS=y
 
-# 2. 编译后查看符号
+# 2. Inspect symbols after building
 nm nuttx | grep icm42688
 
-# 3. 使用 objdump 查看反汇编
+# 3. Disassemble with objdump
 arm-none-eabi-objdump -d nuttx | grep -A 20 icm_read
 ```
 
-### 4. 常见错误和解决方案
+### 4. Common Errors and Fixes
 
-#### 错误 1: 编译时找不到函数定义
+#### Error 1: Function definition not found at build time
 
-**现象**:
+**Symptom**:
 ```
 undefined reference to `icm42688_register'
 ```
 
-**原因**: 
-- Makefile 中没有添加源文件
-- 配置未启用驱动
+**Causes**:
+- The source file wasn't added to the Makefile
+- The driver isn't enabled in the configuration
 
-**解决**:
+**Fix**:
 ```bash
-# 1. 检查 Make.defs
+# 1. Check Make.defs
 grep icm42688 nuttx/drivers/sensors/Make.defs
 
-# 2. 检查配置
+# 2. Check the configuration
 grep CONFIG_SENSORS_ICM42688 .config
 ```
 
-#### 错误 2: 运行时设备不存在
+#### Error 2: Device missing at runtime
 
-**现象**: `ls /dev` 看不到设备节点
+**Symptom**: `ls /dev` doesn't show the device node
 
-**排查步骤**:
+**Steps**:
 ```bash
-# 1. 检查配置是否启用
+# 1. Check that the option is enabled
 grep CONFIG_SENSORS_ICM42688 .config
 
-# 2. 检查板级初始化是否调用
+# 2. Check that board initialization calls the register function
 grep icm42688_register nuttx/boards/.../src/*.c
 
-# 3. 查看系统日志
+# 3. Read the system log
 nsh> dmesg | grep ICM42688
 ```
 
-#### 错误 3: I2C 通信失败
+#### Error 3: I2C communication fails
 
-**现象**: WHO_AM_I 读取返回 0xFF 或 -1
+**Symptom**: reading WHO_AM_I returns 0xFF or -1
 
-**排查**:
+**Steps**:
 ```c
-// 1. 添加详细日志
+// 1. Add detailed logging
 sninfo("I2C read: addr=0x%02x, reg=0x%02x\n", priv->addr, reg);
 
-// 2. 检查 I2C 地址是否正确
-// SDO/AD0 接地 → 0x68
-// SDO/AD0 接 VCC → 0x69
+// 2. Check that the I2C address is correct
+// SDO/AD0 to GND → 0x68
+// SDO/AD0 to VCC → 0x69
 
-// 3. 检查硬件连接
-// - SDA/SCL 是否接反
-// - 上拉电阻是否存在（通常 4.7kΩ）
-// - 电源电压是否稳定（3.3V）
+// 3. Check the wiring
+// - Are SDA/SCL swapped?
+// - Are pull-up resistors present? (usually 4.7kΩ)
+// - Is the supply voltage stable? (3.3V)
 ```
 
-#### 错误 4: 数据读取异常
+#### Error 4: Bad data readings
 
-**现象**: 读取的数据全为 0 或异常值
+**Symptom**: all readings are 0 or nonsense
 
-**排查**:
+**Steps**:
 ```c
-// 1. 检查传感器是否初始化成功
+// 1. Check that the sensor initialized successfully
 sninfo("ICM42688 initialized: %s\n", initialized ? "YES" : "NO");
 
-// 2. 检查数据寄存器地址是否正确
-// 注意：某些传感器需要先读取状态寄存器
+// 2. Check that the data register addresses are correct
+// Note: some sensors require reading a status register first
 
-// 3. 检查字节序
-// ICM42688 使用大端序（高字节在前）
+// 3. Check the byte order
+// The ICM42688 is big-endian (high byte first)
 int16_t value = (buf[0] << 8) | buf[1];
 ```
 
-### 5. 理解 NuttX 驱动模型
+### 5. Understanding the NuttX Driver Model
 
-架构层次：
+The layers:
 
 ```
-应用程序层
+Application layer
     ↓ open("/dev/imu0")
-VFS 层（虚拟文件系统）
+VFS layer (virtual file system)
     ↓ file_operations
-驱动层（字符设备驱动）
+Driver layer (character device driver)
     ↓ I2C_TRANSFER() / SPI_EXCHANGE()
-总线层（I2C/SPI 驱动）
-    ↓ 硬件寄存器操作
-硬件抽象层（HAL）
-    ↓ 寄存器读写
-硬件
+Bus layer (I2C/SPI drivers)
+    ↓ hardware register access
+Hardware abstraction layer (HAL)
+    ↓ register reads/writes
+Hardware
 ```
 
-**关键概念**:
+**Key concepts**:
 
-1. **字符设备**: 通过文件系统接口访问的设备
-   - 使用 `open()`, `read()`, `write()`, `ioctl()` 访问
-   - 注册到 `/dev/` 目录下
+1. **Character device**: a device accessed through the file system interface
+   - Accessed with `open()`, `read()`, `write()`, `ioctl()`
+   - Registered under `/dev/`
 
-2. **文件操作表**: 定义设备支持的操作
+2. **File operations table**: defines the operations the device supports
    ```c
    struct file_operations {
      int     (*open)(FAR struct file *filep);
@@ -1716,45 +1716,45 @@ VFS 层（虚拟文件系统）
    };
    ```
 
-3. **私有数据**: 每个设备实例的私有信息
-   - 通过 `filep->f_inode->i_private` 访问
-   - 在注册时传入 `register_driver()`
+3. **Private data**: per-instance device information
+   - Accessed through `filep->f_inode->i_private`
+   - Passed to `register_driver()` at registration
 
-### 6. 增量开发建议
+### 6. Incremental Development
 
-**阶段 1: 最小可行驱动**
+**Stage 1: Minimum viable driver**
 ```c
-// 1. 仅实现 open/close
-// 2. 实现 WHO_AM_I 读取
-// 3. 验证 I2C 通信正常
+// 1. Implement only open/close
+// 2. Implement the WHO_AM_I read
+// 3. Verify that I2C communication works
 ```
 
-**阶段 2: 基础数据读取**
+**Stage 2: Basic data reads**
 ```c
-// 1. 实现初始化序列
-// 2. 实现数据寄存器读取
-// 3. 验证数据格式正确
+// 1. Implement the initialization sequence
+// 2. Implement data register reads
+// 3. Verify the data format
 ```
 
-**阶段 3: 完整功能**
+**Stage 3: Full functionality**
 ```c
-// 1. 添加错误处理
-// 2. 添加互斥锁保护
-// 3. 优化性能
+// 1. Add error handling
+// 2. Add mutex protection
+// 3. Optimize performance
 ```
 
-**阶段 4: 高级功能**
+**Stage 4: Advanced features**
 ```c
-// 1. 实现 ioctl 动态配置
-// 2. 添加中断支持
-// 3. 实现 FIFO 缓冲
+// 1. Implement runtime configuration via ioctl
+// 2. Add interrupt support
+// 3. Implement FIFO buffering
 ```
 
-### 7. 测试驱动的方法
+### 7. Testing the Driver
 
-**单元测试**:
+**Unit test**:
 ```c
-// 测试寄存器读写
+// Test register access
 int test_register_access(void)
 {
   uint8_t val;
@@ -1767,26 +1767,26 @@ int test_register_access(void)
 }
 ```
 
-**集成测试**:
+**Integration test**:
 ```bash
-# 1. 编译并烧录固件
+# 1. Build and flash the firmware
 make -j$(nproc)
 picotool load -f nuttx.uf2
 
-# 2. 连接串口
+# 2. Connect to the serial port
 screen /dev/ttyUSB0 115200
 
-# 3. 测试设备节点
+# 3. Test the device node
 nsh> ls /dev
-nsh> cat /dev/imu0  # 读取数据
+nsh> cat /dev/imu0  # Read data
 
-# 4. 运行测试程序
+# 4. Run the test program
 nsh> icm42688_test
 ```
 
-**性能测试**:
+**Performance test**:
 ```c
-// 测试读取速度
+// Measure read speed
 struct timespec start, end;
 clock_gettime(CLOCK_MONOTONIC, &start);
 for (int i = 0; i < 1000; i++)
@@ -1794,146 +1794,146 @@ for (int i = 0; i < 1000; i++)
     read(fd, &data, sizeof(data));
   }
 clock_gettime(CLOCK_MONOTONIC, &end);
-// 计算平均延迟
+// Compute the average latency
 ```
 
-### 8. 如何阅读和理解现有驱动代码
+### 8. Reading and Understanding Existing Driver Code
 
-**阅读驱动的步骤**:
+**How to read a driver**:
 
-1. **从注册函数开始**
+1. **Start from the register function**
    ```bash
-   # 查找注册函数
+   # Find the register function
    grep -n "register" nuttx/drivers/sensors/mpu60x0.c
    ```
 
-2. **理解数据结构**
-   - 查看私有数据结构定义
-   - 理解数据如何存储和传递
+2. **Understand the data structures**
+   - Look at the private data structure definition
+   - Understand how data is stored and passed around
 
-3. **跟踪初始化流程**
-   - 从 `open()` 函数开始
-   - 理解初始化序列
+3. **Trace the initialization**
+   - Start from `open()`
+   - Understand the initialization sequence
 
-4. **理解数据流**
-   - 从 `read()` 函数开始
-   - 跟踪数据如何从硬件读取到用户空间
+4. **Follow the data flow**
+   - Start from `read()`
+   - Trace how data travels from the hardware to user space
 
-**代码阅读技巧**:
+**Code-reading tips**:
 
 ```bash
-# 1. 查找函数定义
+# 1. Find function definitions
 grep -n "^static.*icm_read" nuttx/drivers/sensors/icm42688.c
 
-# 2. 查找函数调用
+# 2. Find function calls
 grep -n "icm_read" nuttx/drivers/sensors/icm42688.c
 
-# 3. 查看头文件包含
+# 3. List the included headers
 head -50 nuttx/drivers/sensors/icm42688.c | grep include
 
-# 4. 理解宏定义
+# 4. Look at the macro definitions
 grep -n "^#define" nuttx/drivers/sensors/icm42688.c | head -20
 ```
 
-### 9. 开发环境准备
+### 9. Setting Up the Development Environment
 
-**必需工具**:
+**Required tools**:
 
 ```bash
-# 1. 交叉编译工具链（ARM）
+# 1. Cross-compilation toolchain (ARM)
 sudo apt install gcc-arm-none-eabi
 
-# 2. 构建工具
+# 2. Build tools
 sudo apt install build-essential make
 
-# 3. 配置工具
-sudo apt install kconfig-frontends  # 或使用 make menuconfig（内置）
+# 3. Configuration tools
+sudo apt install kconfig-frontends  # or use make menuconfig (built in)
 
-# 4. 调试工具（可选）
+# 4. Debugging tools (optional)
 sudo apt install gdb-multiarch
-sudo apt install picotool  # RP2040 专用工具
+sudo apt install picotool  # RP2040-specific tool
 ```
 
-**环境变量设置**:
+**Environment variables**:
 
 ```bash
-# 检查工具链是否在 PATH 中
+# Check that the toolchain is on PATH
 which arm-none-eabi-gcc
 
-# 如果不在，添加到 PATH
+# If it isn't, add it to PATH
 export PATH=$PATH:/usr/bin/arm-none-eabi-gcc
 ```
 
-**代码编辑器配置**:
+**Editor setup**:
 
-推荐使用支持以下功能的编辑器：
-- C 语言语法高亮
-- 代码跳转（Go to Definition）
-- 符号搜索
-- 多文件搜索
+Use an editor that supports:
+- C syntax highlighting
+- Go to Definition
+- Symbol search
+- Multi-file search
 
-### 10. 编译错误排查步骤
+### 10. Troubleshooting Build Errors
 
-**步骤 1: 检查配置**
+**Step 1: Check the configuration**
 
 ```bash
-# 确保驱动已启用
+# Make sure the driver is enabled
 grep CONFIG_SENSORS_ICM42688 .config
 
-# 检查依赖项
+# Check dependencies
 grep CONFIG_I2C .config
 grep CONFIG_SENSORS .config
 ```
 
-**步骤 2: 清理后重新编译**
+**Step 2: Clean and rebuild**
 
 ```bash
-# 完全清理
+# Full clean
 make distclean
 
-# 重新配置
+# Reconfigure
 ./tools/configure.sh raspberrypi-pico-w:icm42688
 
-# 重新编译
+# Rebuild
 make -j$(nproc) 2>&1 | tee build.log
 ```
 
-**步骤 3: 分析错误信息**
+**Step 3: Analyze the error messages**
 
-常见错误类型：
+Common error types:
 
-1. **语法错误**: 检查括号、分号、逗号
-2. **类型错误**: 检查函数参数类型和返回值
-3. **未定义引用**: 检查是否包含必要的头文件
-4. **链接错误**: 检查 Makefile 是否正确添加源文件
+1. **Syntax errors**: check brackets, semicolons and commas
+2. **Type errors**: check parameter types and return values
+3. **Undefined references**: check that the necessary headers are included
+4. **Link errors**: check that the Makefile adds the source file correctly
 
-**步骤 4: 使用详细输出**
+**Step 4: Use verbose output**
 
 ```bash
-# 详细编译输出
+# Verbose build output
 make V=1
 
-# 仅编译特定文件
+# Build a single file
 make drivers/sensors/icm42688.o
 ```
 
-### 11. 调试驱动的实用技巧
+### 11. Practical Driver Debugging Tips
 
-**添加调试点**:
+**Add debug points**:
 
 ```c
-/* 在关键位置添加日志 */
+/* Add logs at key points */
 sninfo("=== Entering icm_read ===\n");
 sninfo("Register: 0x%02x, Length: %d\n", reg, len);
 
-/* 检查返回值 */
+/* Check return values */
 if (ret < 0)
   {
     snerr("ERROR: icm_read failed: %d\n", ret);
   }
 ```
 
-**使用条件编译**:
+**Use conditional compilation**:
 
 ```c
 #ifdef CONFIG_DEBUG_SENSORS_INFO
@@ -1941,49 +1941,49 @@ if (ret < 0)
 #endif
 ```
 
-**运行时调试**:
+**Runtime debugging**:
 
 ```bash
-# 1. 连接串口查看日志
+# 1. Connect to the serial port to see the log
 screen /dev/ttyUSB0 115200
 
-# 2. 在 NSH 中查看系统日志
+# 2. Read the system log in NSH
 nsh> dmesg
 
-# 3. 查看 procfs 信息
+# 3. Read procfs information
 nsh> cat /proc/version
 nsh> cat /proc/meminfo
 ```
 
-### 12. 版本控制建议
+### 12. Version Control Tips
 
-**推荐工作流程**:
+**Recommended workflow**:
 
 ```bash
-# 1. 创建功能分支
+# 1. Create a feature branch
 git checkout -b feature/icm42688-driver
 
-# 2. 提交驱动文件
+# 2. Commit the driver files
 git add nuttx/drivers/sensors/icm42688.c
 git add nuttx/include/nuttx/sensors/icm42688.h
 git add nuttx/drivers/sensors/Kconfig
 git add nuttx/drivers/sensors/Make.defs
 
-# 3. 提交板级支持
+# 3. Commit the board support
 git add nuttx/boards/.../src/rp2040_bringup.c
 git add nuttx/boards/.../configs/icm42688/defconfig
 
-# 4. 提交测试应用
+# 4. Commit the test application
 git add apps/examples/icm42688_test/
 
-# 5. 提交变更
+# 5. Commit the changes
 git commit -m "Add ICM42688 IMU sensor driver"
 ```
 
-**不应提交的文件**:
+**Files you should not commit**:
 
 ```bash
-# 添加到 .gitignore
+# Add these to .gitignore
 .config
 nuttx.bin
 nuttx.uf2
@@ -1991,37 +1991,33 @@ nuttx.hex
 staging/
 ```
 
-### 13. 获取帮助的渠道
+### 13. Where to Get Help
 
-**官方资源**:
-- NuttX 官方网站: https://nuttx.apache.org/
-- 官方文档: https://nuttx.apache.org/docs/latest/
+**Official resources**:
+- NuttX website: https://nuttx.apache.org/
+- Official documentation: https://nuttx.apache.org/docs/latest/
 - GitHub Issues: https://github.com/apache/nuttx/issues
-- 邮件列表: dev@nuttx.apache.org
+- Mailing list: dev@nuttx.apache.org
 
-**查看源码**:
+**Read the source**:
 ```bash
-# 搜索相关代码
+# Search for related code
 grep -r "register_driver" nuttx/drivers/
 grep -r "I2C_TRANSFER" nuttx/drivers/sensors/
 
-# 查看 API 定义
+# Look up API definitions
 grep -r "struct file_operations" nuttx/include/
 
-# 查找类似实现
+# Find similar implementations
 find nuttx/drivers/sensors/ -name "*.c" -exec grep -l "i2c_master_s" {} \;
 ```
 
-**参考示例**:
-- 查看 `nuttx/drivers/sensors/` 目录下的现有驱动
-- 查看 `apps/examples/` 目录下的测试程序
-- 查看 `nuttx/boards/` 目录下的板级初始化代码
+**Reference examples**:
+- Existing drivers in `nuttx/drivers/sensors/`
+- Test programs in `apps/examples/`
+- Board initialization code in `nuttx/boards/`
 
-**社区支持**:
-- GitHub Discussions: 提问和讨论
-- 邮件列表: 技术问题和建议
-- IRC: 实时交流（如果可用）
-
-
-
-
+**Community support**:
+- GitHub Discussions: questions and discussion
+- Mailing list: technical questions and suggestions
+- IRC: real-time chat (if available)

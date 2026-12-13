@@ -2,7 +2,7 @@
 
 Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling.
 
-📖 **在线阅读：** https://amprobo.github.io/amphix-doc/
+📖 **Read online / 在线阅读：** English: https://amprobo.github.io/amphix-doc/ · 简体中文: https://amprobo.github.io/amphix-doc/zh/
 
 ---
 
@@ -26,9 +26,37 @@ npm run preview
 
 ---
 
+## 中英双语结构
+
+网站同时提供英文和简体中文两个版本，**英文为默认语言**：
+
+| 语言 | 源文件位置 | 网址 |
+|------|------------|------|
+| English（默认） | `docs/<path>.md` | `/amphix-doc/<path>` |
+| 简体中文 | `docs/zh/<path>.md` | `/amphix-doc/zh/<path>` |
+
+- 两种语言的页面使用**完全相同的相对路径**，例如 `docs/dev_tools/git.md` 与 `docs/zh/dev_tools/git.md`。页面右上角的语言切换按钮依赖这一点在两个版本之间跳转。
+- 语言配置在 [`.vitepress/config.ts`](.vitepress/config.ts) 的 `locales` 中：每种语言有独立的导航栏、侧边栏、首页文案和界面文字，本地搜索也会按语言分别建立索引。
+- 侧边栏与导航栏由同一份页面列表（`groups`）生成，页面标题分别写在 `en` / `zh` 两个标签表中。
+- 两个版本只翻译正文和注释，命令、代码、文件名和 URL 保持一致。
+- 页面之间的链接请使用**相对路径**（如 `../ubuntu_setup/ubuntu_setup.md`），这样在两种语言下都会指向同语言的页面。图片等静态资源放在 `docs/public/`，用 `/xxx.png` 引用，两种语言共用。
+
+### 新增一个页面（两种语言都要加）
+
+1. 新建英文页面，例如 `docs/dev_tools/new_tool.md`。
+2. 在相同的相对路径下新建中文页面：`docs/zh/dev_tools/new_tool.md`。
+3. 在 `.vitepress/config.ts` 中：
+   - 把 `'dev_tools/new_tool'` 加到 `groups` 对应分组的列表里（决定侧边栏位置和顺序）；
+   - 在 `en.pages` 和 `zh.pages` 中分别加上英文和中文标题。
+4. 运行 `npm run build`，确认没有 dead link 报错，然后用 `npm run preview` 检查两种语言下的页面和语言切换。
+
+> 只加了一种语言会怎样？构建不会失败，但切换语言时会跳到 404 页面，侧边栏里也会出现失效的条目。所以两种语言必须同时提交。
+
+---
+
 ## 内容索引
 
-教程分为四个分类：
+教程分为四个分类（下表链接指向英文源文件，对应的中文版本在 `docs/zh/` 下的相同路径）：
 
 | 分类 | 说明 |
 |------|------|
