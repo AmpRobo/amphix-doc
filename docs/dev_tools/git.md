@@ -30,7 +30,7 @@ Copy the content in .pub file. Then go to Github ```Settings``` -> ```SSH and PG
 
 # Rules for Git commit
 1. Add new feature:```feat: xxxxxxxxxxxxxxx```
-2. Fix bug: ```fix: xxxxxxxxxxxxxxx```
+2. Fix bug: ```bug: xxxxxxxxxxxxxxx```
 3. Refactor code:```chore: xxxxxxxxxxxxxxx```
 4. Update .md content:```update: xxxxxxxxxxxxxxx```
 
