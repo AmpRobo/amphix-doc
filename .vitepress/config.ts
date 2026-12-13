@@ -1,16 +1,174 @@
-import { defineConfig } from 'vitepress'
+import { defineConfig, type DefaultTheme } from 'vitepress'
 
 // https://vitepress.dev/reference/site-config
+//
+// Bilingual site:
+//   - English (default)  → docs/**/*.md       served at /
+//   - Simplified Chinese → docs/zh/**/*.md    served at /zh/
+// Both locales share the same relative page paths, so the language switcher
+// can jump between matching pages.
+
+const GITHUB_URL = 'https://github.com/AmpRobo/amphix-doc'
+
+// ---------------------------------------------------------------------------
+// Navigation and sidebar, built once per locale from the same page list
+// ---------------------------------------------------------------------------
+
+type Labels = {
+  nav: { ubuntu: string; embedded: string; server: string; tools: string; more: string }
+  more: { contributing: string; buildSite: string; source: string }
+  groups: { ubuntu: string; embedded: string; server: string; tools: string; contributing: string }
+  pages: Record<string, string>
+}
+
+const en: Labels = {
+  nav: { ubuntu: 'Ubuntu', embedded: 'Embedded', server: 'Server', tools: 'Tools', more: 'More' },
+  more: {
+    contributing: 'Contributing Guide',
+    buildSite: 'How to Build This Website',
+    source: 'Source on GitHub',
+  },
+  groups: {
+    ubuntu: 'Ubuntu Setup',
+    embedded: 'Embedded Hardware',
+    server: 'Server & Container',
+    tools: 'Dev Tools',
+    contributing: 'Contributing',
+  },
+  pages: {
+    'ubuntu_setup/ubuntu_setup': 'Overview',
+    'ubuntu_setup/ubuntu_environment_setup': 'Environment Setup',
+    'ubuntu_setup/yolo_environment': 'YOLO Environment',
+    'embedded_hardware/nuttx_driver_porting_guide': 'NuttX Driver Porting Guide',
+    'embedded_hardware/nuttx': 'NuttX Notes',
+    'embedded_hardware/nvidia_jetson': 'NVIDIA Jetson Orin NX',
+    'embedded_hardware/radxa': 'Radxa SBC',
+    'embedded_hardware/ros2': 'ROS 2',
+    'embedded_hardware/realsense': 'Intel RealSense',
+    'embedded_hardware/pinocchio': 'Pinocchio',
+    'server_and_container/nas_setup': 'NAS Setup',
+    'server_and_container/robotcad_ubuntu_docker_setup': 'RobotCAD with Docker',
+    'dev_tools/git': 'Git',
+    'dev_tools/clang_format_usage': 'clang-format',
+    'dev_tools/vscode': 'VS Code',
+    'dev_tools/ubuntu_program_tools': 'Ubuntu Program Tools',
+    'dev_tools/remote_desktop': 'Remote Desktop',
+    'dev_tools/windows_program_tools': 'Windows Program Tools',
+    'dev_tools/website_development': 'Website Development',
+    how_to_write_readme: 'How to Write README',
+    how_to_build_website: 'How to Build This Website',
+  },
+}
+
+const zh: Labels = {
+  nav: { ubuntu: 'Ubuntu', embedded: '嵌入式', server: '服务器', tools: '工具', more: '更多' },
+  more: {
+    contributing: '贡献指南',
+    buildSite: '如何搭建本网站',
+    source: 'GitHub 源码',
+  },
+  groups: {
+    ubuntu: 'Ubuntu 环境搭建',
+    embedded: '嵌入式硬件',
+    server: '服务器与容器',
+    tools: '开发工具',
+    contributing: '贡献与写作',
+  },
+  pages: {
+    'ubuntu_setup/ubuntu_setup': '概览',
+    'ubuntu_setup/ubuntu_environment_setup': '环境配置',
+    'ubuntu_setup/yolo_environment': 'YOLO 环境',
+    'embedded_hardware/nuttx_driver_porting_guide': 'NuttX 驱动移植指南',
+    'embedded_hardware/nuttx': 'NuttX 笔记',
+    'embedded_hardware/nvidia_jetson': 'NVIDIA Jetson Orin NX',
+    'embedded_hardware/radxa': 'Radxa 单板计算机',
+    'embedded_hardware/ros2': 'ROS 2',
+    'embedded_hardware/realsense': 'Intel RealSense',
+    'embedded_hardware/pinocchio': 'Pinocchio',
+    'server_and_container/nas_setup': 'NAS 搭建',
+    'server_and_container/robotcad_ubuntu_docker_setup': '用 Docker 运行 RobotCAD',
+    'dev_tools/git': 'Git',
+    'dev_tools/clang_format_usage': 'clang-format',
+    'dev_tools/vscode': 'VS Code',
+    'dev_tools/ubuntu_program_tools': 'Ubuntu 常用软件',
+    'dev_tools/remote_desktop': '远程桌面',
+    'dev_tools/windows_program_tools': 'Windows 常用软件',
+    'dev_tools/website_development': '网站开发',
+    how_to_write_readme: '如何编写 README',
+    how_to_build_website: '如何搭建本网站',
+  },
+}
+
+// Page order inside each sidebar group. Every page listed here must exist
+// both at docs/<path>.md and docs/zh/<path>.md.
+const groups = {
+  ubuntu: [
+    'ubuntu_setup/ubuntu_setup',
+    'ubuntu_setup/ubuntu_environment_setup',
+    'ubuntu_setup/yolo_environment',
+  ],
+  embedded: [
+    'embedded_hardware/nuttx_driver_porting_guide',
+    'embedded_hardware/nuttx',
+    'embedded_hardware/nvidia_jetson',
+    'embedded_hardware/radxa',
+    'embedded_hardware/ros2',
+    'embedded_hardware/realsense',
+    'embedded_hardware/pinocchio',
+  ],
+  server: [
+    'server_and_container/nas_setup',
+    'server_and_container/robotcad_ubuntu_docker_setup',
+  ],
+  tools: [
+    'dev_tools/git',
+    'dev_tools/clang_format_usage',
+    'dev_tools/vscode',
+    'dev_tools/ubuntu_program_tools',
+    'dev_tools/remote_desktop',
+    'dev_tools/windows_program_tools',
+    'dev_tools/website_development',
+  ],
+  contributing: ['how_to_write_readme', 'how_to_build_website'],
+} as const
+
+function nav(l: Labels, prefix: string): DefaultTheme.NavItem[] {
+  return [
+    { text: l.nav.ubuntu, link: `${prefix}/ubuntu_setup/ubuntu_setup` },
+    { text: l.nav.embedded, link: `${prefix}/embedded_hardware/nuttx_driver_porting_guide` },
+    { text: l.nav.server, link: `${prefix}/server_and_container/nas_setup` },
+    { text: l.nav.tools, link: `${prefix}/dev_tools/git` },
+    {
+      text: l.nav.more,
+      items: [
+        { text: l.more.contributing, link: `${prefix}/how_to_write_readme` },
+        { text: l.more.buildSite, link: `${prefix}/how_to_build_website` },
+        { text: l.more.source, link: GITHUB_URL },
+      ],
+    },
+  ]
+}
+
+function sidebar(l: Labels, prefix: string): DefaultTheme.SidebarItem[] {
+  return (Object.keys(groups) as (keyof typeof groups)[]).map((key) => ({
+    text: l.groups[key],
+    collapsed: false,
+    items: groups[key].map((page) => ({ text: l.pages[page], link: `${prefix}/${page}` })),
+  }))
+}
+
+// ---------------------------------------------------------------------------
+// Site config
+// ---------------------------------------------------------------------------
+
 export default defineConfig({
   title: 'Amphix-Doc',
-  description: 'Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling',
-  lang: 'zh-CN',
   srcDir: 'docs',
   // GitHub Pages project site is served from https://<org>.github.io/<repo>/
   base: '/amphix-doc/',
 
   head: [
-    // head 里的路径不会自动加 base，需要手动写上仓库名前缀
+    // Paths in head are not prefixed with base automatically, so add the repo name by hand
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/amphix-doc/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#3b82f6' }],
     ['meta', { property: 'og:title', content: 'Amphix-Doc' }],
@@ -21,102 +179,113 @@ export default defineConfig({
     lineNumbers: true,
   },
 
+  // Show "Last updated" on each page (needs full git history in CI: fetch-depth: 0)
+  lastUpdated: true,
+
+  locales: {
+    root: {
+      label: 'English',
+      lang: 'en-US',
+      description: 'Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling',
+      themeConfig: {
+        nav: nav(en, ''),
+        sidebar: sidebar(en, ''),
+        outline: { level: [2, 3], label: 'On this page' },
+        docFooter: { prev: 'Previous page', next: 'Next page' },
+        lastUpdated: { text: 'Last updated' },
+      },
+    },
+    zh: {
+      label: '简体中文',
+      lang: 'zh-CN',
+      link: '/zh/',
+      description: 'Ubuntu、嵌入式与常用工具的开发环境搭建 step-by-step 教程',
+      themeConfig: {
+        nav: nav(zh, '/zh'),
+        sidebar: sidebar(zh, '/zh'),
+        outline: { level: [2, 3], label: '本页目录' },
+        docFooter: { prev: '上一篇', next: '下一篇' },
+        lastUpdated: { text: '最后更新于' },
+        returnToTopLabel: '回到顶部',
+        sidebarMenuLabel: '菜单',
+        darkModeSwitchLabel: '主题',
+        lightModeSwitchTitle: '切换到浅色模式',
+        darkModeSwitchTitle: '切换到深色模式',
+        langMenuLabel: '切换语言',
+        skipToContentLabel: '跳到正文',
+        notFound: {
+          title: '页面未找到',
+          quote: '你要找的页面不存在，可能已被移动或删除。',
+          linkLabel: '返回首页',
+          linkText: '返回首页',
+        },
+      },
+    },
+  },
+
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
     logo: '/logo.svg',
-    nav: [
-      { text: 'Ubuntu', link: '/ubuntu_setup/ubuntu_setup' },
-      { text: 'Embedded', link: '/embedded_hardware/nuttx_driver_porting_guide' },
-      { text: 'Server', link: '/server_and_container/nas_setup' },
-      { text: 'Tools', link: '/dev_tools/git' },
-      {
-        text: 'More',
-        items: [
-          { text: 'Contributing Guide', link: '/how_to_write_readme' },
-          { text: 'How to Build This Website', link: '/how_to_build_website' },
-          { text: 'Source on GitHub', link: 'https://github.com/AmpRobo/amphix-doc' },
-        ],
-      },
-    ],
 
-    sidebar: [
-      {
-        text: 'Ubuntu Setup',
-        collapsed: false,
-        items: [
-          { text: 'Overview', link: '/ubuntu_setup/ubuntu_setup' },
-          { text: 'Environment Setup', link: '/ubuntu_setup/ubuntu_environment_setup' },
-          { text: 'YOLO Environment', link: '/ubuntu_setup/yolo_environment' },
-        ],
-      },
-      {
-        text: 'Embedded Hardware',
-        collapsed: false,
-        items: [
-          { text: 'NuttX Driver Porting Guide', link: '/embedded_hardware/nuttx_driver_porting_guide' },
-          { text: 'NuttX Notes', link: '/embedded_hardware/nuttx' },
-          { text: 'NVIDIA Jetson Orin NX', link: '/embedded_hardware/nvidia_jetson' },
-          { text: 'Radxa SBC', link: '/embedded_hardware/radxa' },
-          { text: 'ROS 2', link: '/embedded_hardware/ros2' },
-          { text: 'Intel RealSense', link: '/embedded_hardware/realsense' },
-          { text: 'Pinocchio', link: '/embedded_hardware/pinocchio' },
-        ],
-      },
-      {
-        text: 'Server & Container',
-        collapsed: false,
-        items: [
-          { text: 'NAS Setup', link: '/server_and_container/nas_setup' },
-          { text: 'RobotCAD with Docker', link: '/server_and_container/robotcad_ubuntu_docker_setup' },
-        ],
-      },
-      {
-        text: 'Dev Tools',
-        collapsed: false,
-        items: [
-          { text: 'Git', link: '/dev_tools/git' },
-          { text: 'clang-format', link: '/dev_tools/clang_format_usage' },
-          { text: 'VS Code', link: '/dev_tools/vscode' },
-          { text: 'Ubuntu Program Tools', link: '/dev_tools/ubuntu_program_tools' },
-          { text: 'Remote Desktop', link: '/dev_tools/remote_desktop' },
-          { text: 'Windows Program Tools', link: '/dev_tools/windows_program_tools' },
-          { text: 'Website Development', link: '/dev_tools/website_development' },
-        ],
-      },
-      {
-        text: 'Contributing',
-        collapsed: false,
-        items: [
-          { text: 'How to Write README', link: '/how_to_write_readme' },
-          { text: 'How to Build This Website', link: '/how_to_build_website' },
-        ],
-      },
-    ],
+    socialLinks: [{ icon: 'github', link: GITHUB_URL }],
 
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/AmpRobo/amphix-doc' },
-    ],
-
-    // Local search — no external service required, works offline
+    // Local search: no external service required, works offline.
+    // VitePress builds a separate index per locale; only the UI strings need translating.
     search: {
       provider: 'local',
       options: {
-        translations: {
-          button: {
-            buttonText: '搜索文档',
-            buttonAriaLabel: '搜索文档',
+        miniSearch: {
+          options: {
+            // MiniSearch splits on spaces and punctuation only, so a Chinese sentence
+            // would become one huge token and words inside it could not be found.
+            // Split CJK runs into overlapping 2-character tokens instead (e.g.
+            // 配置固态硬盘 → 配置 置固 固态 态硬 硬盘), so a query like 固态硬盘 matches.
+            // VitePress serializes this function to the browser, so it must be a
+            // self-contained arrow function (no outside variables).
+            tokenize: (text: string) => {
+              const cjk = /[㐀-鿿豈-﫿]+|[^㐀-鿿豈-﫿]+/g
+              const tokens: string[] = []
+              for (const word of text.split(/[\n\r\p{Z}\p{P}]+/u)) {
+                for (const run of word.match(cjk) ?? []) {
+                  if (!/[㐀-鿿豈-﫿]/.test(run) || run.length === 1) {
+                    tokens.push(run)
+                  } else {
+                    for (let i = 0; i < run.length - 1; i++) tokens.push(run.slice(i, i + 2))
+                  }
+                }
+              }
+              return tokens
+            },
+          },
+        },
+        locales: {
+          root: {
+            translations: {
+              button: { buttonText: 'Search', buttonAriaLabel: 'Search docs' },
+            },
+          },
+          zh: {
+            translations: {
+              button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
+              modal: {
+                displayDetails: '显示详细列表',
+                resetButtonTitle: '清除查询条件',
+                backButtonTitle: '关闭搜索',
+                noResultsText: '没有找到相关结果',
+                footer: {
+                  selectText: '选择',
+                  selectKeyAriaLabel: '回车',
+                  navigateText: '切换',
+                  navigateUpKeyAriaLabel: '上方向键',
+                  navigateDownKeyAriaLabel: '下方向键',
+                  closeText: '关闭',
+                  closeKeyAriaLabel: 'Esc',
+                },
+              },
+            },
           },
         },
       },
     },
-
-    outline: [2, 3],
-    lastUpdated: true,
-    docFooter: { prev: '上一篇', next: '下一篇' },
-    returnToTopLabel: '回到顶部',
-    sidebarMenuLabel: '菜单',
-    darkModeSwitchLabel: '主题',
-    lightModeSwitchTitle: '切换到浅色模式',
-    darkModeSwitchTitle: '切换到深色模式',
   },
 })

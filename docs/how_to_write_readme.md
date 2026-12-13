@@ -1,56 +1,56 @@
-# 如何编写 README
+# How to Write a README
 
-本文件说明本仓库中 README / 教程文档的书写约定，方便新同学快速上手并保持风格统一。
+This page describes the conventions for writing READMEs and tutorials in this repository, so newcomers can get started quickly and the style stays consistent.
 
-## 1. 基本结构
+## 1. Basic Structure
 
-一个标准的教程文档包含以下部分：
+A standard tutorial contains the following parts:
 
 ```markdown
-# 一级标题（文档主题）
+# Top-level title (the topic of the document)
 
-一句话简介，说明这篇文档解决什么问题。
+A one-sentence summary of the problem this document solves.
 
-## 目录
+## Contents
 
-1. [章节一](#章节一)
-2. [章节二](#章节二)
+1. [Section one](#section-one)
+2. [Section two](#section-two)
 
 ---
 
-## 章节一
+## Section one
 
-正文内容……
+Body text...
 
-## 常见问题排查
+## Troubleshooting
 
-## 参考链接
+## References
 ```
 
-要点：
+Key points:
 
-- **一级标题**用 `#`，直接写主题，如 `# NuttX 驱动移植完整指南`。
-- 开头写**一到两句话**的简介，方便读者快速判断这篇文档是否是自己需要的。
-- 较长文档在开头列一个**目录（TOC）**，条目用有序列表并链接到对应标题。
-- 用 `---` 分隔线把「简介 / 目录」与「正文」隔开。
+- Use `#` for the **top-level title** and state the topic directly, e.g. `# NuttX Driver Porting Guide`.
+- Start with a **one- or two-sentence** summary so readers can quickly tell whether the document is what they need.
+- For longer documents, put a **table of contents (TOC)** at the top as an ordered list linking to each heading.
+- Use a `---` horizontal rule to separate the summary / TOC from the body.
 
-## 2. 标题与目录锚点
+## 2. Headings and TOC Anchors
 
-Markdown 锚点由标题文字生成，中文标题保留原样，英文小写、空格转连字符：
+Markdown anchors are generated from the heading text: Chinese characters are kept as-is, English is lowercased, and spaces become hyphens:
 
 ```markdown
 ## NuttX 简介        →  #nuttx-简介
-## 常见问题排查      →  #常见问题排查
+## Troubleshooting   →  #troubleshooting
 ```
 
-VS Code 里装了 **Markdown All in One** 插件后，可以用命令面板（`Ctrl+Shift+P`）执行：
+With the **Markdown All in One** extension installed in VS Code, you can run these from the Command Palette (`Ctrl+Shift+P`):
 
-- `Markdown All in One: Create Table of Contents` —— 生成目录
-- `Markdown All in One: Update Table of Contents` —— 更新目录
+- `Markdown All in One: Create Table of Contents` — generate the TOC
+- `Markdown All in One: Update Table of Contents` — update the TOC
 
-## 3. 表格
+## 3. Tables
 
-用于「文件索引」「参数对照」等场景：
+Use tables for things like file indexes and parameter comparisons:
 
 ```markdown
 | File | What it covers |
@@ -58,16 +58,16 @@ VS Code 里装了 **Markdown All in One** 插件后，可以用命令面板（`C
 | [`git.md`](dev_tools/git.md) | Install **git**, global user/email ... |
 ```
 
-注意：
+Notes:
 
-- 表格每行的**首尾都要有 `|`**，且列数要一致，否则 Markdown 渲染会错乱。
-- 行内代码用反引号包裹，文件链接用方括号包住文件名、圆括号包住相对路径。
-- 相对路径以**当前文件所在目录**为基准，例如从 `server_and_container/` 链接根目录下的文件要写 `../ubuntu_setup/ubuntu_setup.md`。
-- 列内容过长时可以换行续写，但续行仍需以 `|` 开头。
+- Every table row must **start and end with `|`**, and all rows must have the same number of columns, or the Markdown will render incorrectly.
+- Wrap inline code in backticks; for file links, put the file name in square brackets and the relative path in parentheses.
+- Relative paths are resolved from **the directory of the current file**. For example, to link from `server_and_container/` to a page in another folder, write `../ubuntu_setup/ubuntu_setup.md`.
+- Long cell content can continue on the next line, but the continuation line must still start with `|`.
 
-## 4. 代码块
+## 4. Code Blocks
 
-命令、脚本统一使用带语言标注的围栏代码块，方便语法高亮：
+Put commands and scripts in fenced code blocks with a language tag for syntax highlighting:
 
 ````markdown
 ```sh
@@ -86,16 +86,16 @@ sudo apt-get install git
 ```
 ````
 
-常用标注：`sh` / `bash` / `python` / `json` / `c` / `cpp` / `cmake`。Shell 命令用 `sh`，Python 用 `python`，C/C++ 用 `c` / `cpp`。
+Common tags: `sh` / `bash` / `python` / `json` / `c` / `cpp` / `cmake`. Use `sh` for shell commands, `python` for Python, and `c` / `cpp` for C/C++.
 
-## 5. 链接
+## 5. Links
 
-- **外部链接**直接写完整 URL，建议用尖括号包裹，或者写成 `[说明文字](https://example.com)` 这样的形式。
-- **仓库内文件**用相对路径链接，方便在 GitHub / VS Code 里直接跳转。
-- 提交前建议自查一遍链接是否还有效：
+- Write **external links** as full URLs, preferably wrapped in angle brackets or written as `[description](https://example.com)`.
+- Link to **files in the repository** with relative paths, so they can be followed directly on GitHub or in VS Code.
+- Before committing, check that your links still work:
 
 ```sh
-# 检查所有 Markdown 相对链接是否存在
+# Check that every relative Markdown link exists
 grep -rnoP '\]\(\K[^)#][^)]*' --include=*.md . \
   | grep -v ':http' \
   | while IFS=: read f l t; do
@@ -104,28 +104,29 @@ grep -rnoP '\]\(\K[^)#][^)]*' --include=*.md . \
     done
 ```
 
-## 6. 排版约定
+## 6. Formatting Conventions
 
-| 项目 | 约定 |
-|------|------|
-| 缩进 | 统一 4 个空格（代码块内除外） |
-| 中英文之间 | 留一个空格 |
-| 标题层级 | 不跳级，`#` → `##` → `###` |
-| 行尾空白 | 去掉 |
-| 强调 | 术语、参数、命令用 `**粗体**` 或 `` `代码` ``，二者不要混用于同一处 |
-| 术语大小写 | 技术名词保持官方写法：Ubuntu、GitHub、Git、PyTorch、ROS 2、NuttX、Zephyr、STM32、RealSense |
+| Item | Convention |
+|------|------------|
+| Indentation | 4 spaces everywhere (except inside code blocks) |
+| Between Chinese and English text | One space |
+| Heading levels | Don't skip levels: `#` → `##` → `###` |
+| Trailing whitespace | Remove it |
+| Emphasis | Use `**bold**` or `` `code` `` for terms, parameters and commands, but not both on the same text |
+| Capitalization of terms | Keep the official spelling of technical names: Ubuntu, GitHub, Git, PyTorch, ROS 2, NuttX, Zephyr, STM32, RealSense |
 
-## 7. 提交前自查清单
+## 7. Pre-commit Checklist
 
-- [ ] 标题层级连贯，没有跳级
-- [ ] 目录（TOC）条目与实际章节一致，且锚点可跳转
-- [ ] 所有相对链接指向的文件真实存在
-- [ ] 代码块都标注了语言
-- [ ] 命令可以直接复制执行（没有省略号或伪代码混入）
-- [ ] `git status` 里没有误改动的无关文件
+- [ ] Heading levels are consistent, with no skipped levels
+- [ ] TOC entries match the actual sections, and the anchors work
+- [ ] Every relative link points to a file that exists
+- [ ] Every code block has a language tag
+- [ ] Commands can be copied and run directly (no ellipses or pseudo-code mixed in)
+- [ ] `git status` shows no unrelated files changed by mistake
+- [ ] The page exists in both languages: `docs/<path>.md` (English) and `docs/zh/<path>.md` (Chinese)
 
-## 8. 参考
+## 8. References
 
-- Markdown 官方语法：https://www.markdownguide.org/basic-syntax/
-- GitHub Markdown 语法：https://docs.github.com/en/get-started/writing-on-github
-- VS Code 插件：见 [`dev_tools/vscode.md`](dev_tools/vscode.md)
+- Markdown basic syntax: https://www.markdownguide.org/basic-syntax/
+- GitHub Markdown syntax: https://docs.github.com/en/get-started/writing-on-github
+- VS Code extensions: see [`dev_tools/vscode.md`](dev_tools/vscode.md)
