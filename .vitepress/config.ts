@@ -15,14 +15,14 @@ const GITHUB_URL = 'https://github.com/AmpRobo/amphix-doc'
 // ---------------------------------------------------------------------------
 
 type Labels = {
-  nav: { ubuntu: string; embedded: string; server: string; tools: string; more: string }
+  nav: { eco: string; docs: string; tutorials: string; more: string }
   more: { contributing: string; buildSite: string; source: string }
   groups: { ubuntu: string; embedded: string; server: string; tools: string; contributing: string }
   pages: Record<string, string>
 }
 
 const en: Labels = {
-  nav: { ubuntu: 'Ubuntu', embedded: 'Embedded', server: 'Server', tools: 'Tools', more: 'More' },
+  nav: { eco: 'Ecosystem', docs: 'Developer Docs', tutorials: 'Tutorials', more: 'More' },
   more: {
     contributing: 'Contributing Guide',
     buildSite: 'How to Build This Website',
@@ -61,7 +61,7 @@ const en: Labels = {
 }
 
 const zh: Labels = {
-  nav: { ubuntu: 'Ubuntu', embedded: '嵌入式', server: '服务器', tools: '工具', more: '更多' },
+  nav: { eco: '生态', docs: '开发者文档', tutorials: '教程', more: '更多' },
   more: {
     contributing: '贡献指南',
     buildSite: '如何搭建本网站',
@@ -132,18 +132,43 @@ const groups = {
   contributing: ['how_to_write_readme', 'how_to_build_website'],
 } as const
 
+// The four AmphiX projects; each has a card with this id on the home page.
+const ecosystem = [
+  ['Robo', 'robo'],
+  ['Sim', 'sim'],
+  ['Forge', 'forge'],
+  ['Embedded', 'embedded'],
+] as const
+
+// The nav bar follows the home page: the ecosystem, its four projects, then
+// every tutorial under one "Developer Docs" menu.
 function nav(l: Labels, prefix: string): DefaultTheme.NavItem[] {
+  const first = (key: keyof typeof groups) => `${prefix}/${groups[key][0]}`
   return [
-    { text: l.nav.ubuntu, link: `${prefix}/ubuntu_setup/ubuntu_setup` },
-    { text: l.nav.embedded, link: `${prefix}/embedded_hardware/nuttx_driver_porting_guide` },
-    { text: l.nav.server, link: `${prefix}/server_and_container/nas_setup` },
-    { text: l.nav.tools, link: `${prefix}/dev_tools/git` },
+    { text: l.nav.eco, link: `${prefix}/#eco` },
+    ...ecosystem.map(([text, id]) => ({ text, link: `${prefix}/#${id}` })),
     {
-      text: l.nav.more,
+      text: l.nav.docs,
+      // Highlight the menu on every tutorial page
+      activeMatch: `^${prefix}/(ubuntu_setup|embedded_hardware|server_and_container|dev_tools|how_to_)`,
       items: [
-        { text: l.more.contributing, link: `${prefix}/how_to_write_readme` },
-        { text: l.more.buildSite, link: `${prefix}/how_to_build_website` },
-        { text: l.more.source, link: GITHUB_URL },
+        {
+          text: l.nav.tutorials,
+          items: [
+            { text: l.groups.ubuntu, link: first('ubuntu') },
+            { text: l.groups.embedded, link: first('embedded') },
+            { text: l.groups.server, link: first('server') },
+            { text: l.groups.tools, link: first('tools') },
+          ],
+        },
+        {
+          text: l.nav.more,
+          items: [
+            { text: l.more.contributing, link: `${prefix}/how_to_write_readme` },
+            { text: l.more.buildSite, link: `${prefix}/how_to_build_website` },
+            { text: l.more.source, link: GITHUB_URL },
+          ],
+        },
       ],
     },
   ]
@@ -171,6 +196,13 @@ export default defineConfig({
     // Paths in head are not prefixed with base automatically, so add the repo name by hand
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/amphix-doc/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#3b82f6' }],
+    // Display face for the home page headings (AmphixHome.vue); falls back to the theme font offline
+    ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
+    ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+    [
+      'link',
+      { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap' },
+    ],
     ['meta', { property: 'og:title', content: 'Amphix-Doc' }],
     ['meta', { property: 'og:description', content: 'Step-by-step guides for development setup on Ubuntu, embedded targets, and common tooling.' }],
   ],
